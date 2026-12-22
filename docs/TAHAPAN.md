@@ -1,0 +1,69 @@
+# Rencana Pengerjaan 5 Tahap
+
+Setiap tahap diakhiri dengan `flutter analyze` bersih dan `flutter test` lulus, lalu di-commit
+dan di-push oleh anggota penanggung jawab (PJ) dari akun GitHub-nya sendiri.
+
+| Tahap | Isi | Praktikum | Minggu | Status |
+|-------|-----|-----------|--------|--------|
+| 1 | Fondasi: struktur folder, model, 5 ChangeNotifier, simulator sensor dan logika otomasi, navigasi BottomNavigationBar + Drawer, 10 halaman, proposal | P6, P7 | 1 | ✅ |
+| 2 | Data lokal: SQLite (perangkat, aturan_otomasi, log_kejadian) + CRUD parameterized, shared_preferences (mode gelap, interval simulasi), data tetap ada setelah aplikasi ditutup | P9 | 1 | ⏳ |
+| 3 | REST API: `CuacaService` GET Open-Meteo + POST laporan ke JSONPlaceholder, model `fromJson`/`toJson`, FutureBuilder (loading, error, kosong, timeout), cache SQLite suhu luar | P8, P9 | 1 | ⏳ |
+| 4 | Firebase: Auth + AuthGate, Firestore per pengguna secara realtime (StreamBuilder), sinkronisasi offline-first, Security Rules, FCM notifikasi suhu tinggi | P10 | 2 | ⏳ |
+| 5 | Kualitas dan rilis: integration test, temuan DevTools, ikon, splash, versi 1.0.0, keystore dan signing, APK/AAB release, README final, tag `v1.0.0`, laporan | P11, P12 | 2 | ⏳ |
+
+Feature freeze setelah Tahap 4; Tahap 5 hanya perbaikan bug, pengujian, dan rilis.
+
+## Rincian per tahap
+
+### Tahap 1: Fondasi (selesai)
+- Model `Perangkat`, `AturanOtomasi`, `LogKejadian` lengkap dengan `toMap`/`fromMap`.
+- `OtomasiService`: aturan set point dengan histeresis; `SimulatorSensor`: data sensor simulasi.
+- State: `PerangkatState`, `OtomasiState`, `LogState`, `SettingsState`, `MonitorState`.
+- Halaman: Dasbor, Perangkat, Detail Perangkat, Form Perangkat, Otomasi, Form Aturan, Log,
+  Suhu Luar (kerangka), Pengaturan, dialog Tentang.
+- Test: 16 unit test, 4 widget test.
+
+### Tahap 2: Data lokal
+- `lib/storage/app_database.dart` + DAO per tabel (parameterized query).
+- `lib/storage/preferensi_storage.dart` untuk `mode_gelap` dan `interval_simulasi`.
+- State memuat data dari SQLite saat aplikasi dibuka dan menyimpan setiap perubahan.
+- Unit test SQLite memakai `sqflite_common_ffi` (dikunci 2.3.7+1 di Windows).
+
+### Tahap 3: REST API
+- `lib/models/cuaca_luar.dart` (`fromJson`, `toJson`) dan `lib/services/cuaca_service.dart`.
+- Halaman Suhu Luar: FutureBuilder dengan loading, error + tombol coba lagi, kosong, timeout.
+- Tombol "Kirim laporan" (POST) pada log suhu tinggi.
+- Cache suhu luar terakhir di SQLite agar tetap tampil saat offline.
+
+### Tahap 4: Firebase
+- Membuat project Firebase dan menjalankan `flutterfire configure` (perlu akun Google PJ).
+- `auth_gate.dart`, halaman Login/Daftar, `AuthState`.
+- Firestore `users/{uid}/perangkat|aturan|log` dengan StreamBuilder; sinkronisasi baris
+  `sinkron = 0` dari SQLite saat online.
+- Security Rules berbasis uid, diuji di Rules Playground.
+- FCM: izin notifikasi, simpan token, uji foreground/background/terminated dari Console.
+
+### Tahap 5: Kualitas dan rilis
+- `integration_test/` alur utama; temuan DevTools (Inspector, Performance, Memory, Network).
+- Ikon, splash, versi 1.0.0, keystore latihan, signing release, APK dan AAB.
+- README final, laporan PDF, video demo, slide, tag `v1.0.0`.
+
+## Pesan commit yang disarankan
+
+Satu tahap dipecah menjadi beberapa commit kecil yang bermakna, misalnya:
+
+| Tahap | Contoh pesan commit |
+|-------|---------------------|
+| 1 | `feat(model): ...`, `feat(state): ...`, `feat(ui): ...`, `test: ...` |
+| 2 | `feat(storage): database SQLite ...`, `feat(state): ... tersimpan ke SQLite` |
+| 3 | `feat(api): suhu luar dari Open-Meteo`, `feat(api): kirim laporan kejadian` |
+| 4 | `feat(auth): login dan AuthGate`, `feat(firestore): ...`, `feat(fcm): ...` |
+| 5 | `test: integration test`, `build: ikon, splash, signing, dan rilis v1.0.0` |
+
+## Alur kerja Git kelompok
+
+1. Selalu ambil perubahan terbaru sebelum bekerja: `git pull`
+2. Setelah selesai: `flutter analyze` dan `flutter test` harus lulus.
+3. Commit per bagian dengan pesan deskriptif, lalu `git push`.
+4. Kredensial (`android/key.properties`, `*.jks`, `*.keystore`) tidak boleh di-commit;
+   semuanya sudah ada di `.gitignore`.
