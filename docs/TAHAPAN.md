@@ -6,7 +6,7 @@ dan di-push oleh anggota penanggung jawab (PJ) dari akun GitHub-nya sendiri.
 | Tahap | Isi | Praktikum | Minggu | Status |
 |-------|-----|-----------|--------|--------|
 | 1 | Fondasi: struktur folder, model, 5 ChangeNotifier, simulator sensor dan logika otomasi, navigasi BottomNavigationBar + Drawer, 10 halaman, proposal | P6, P7 | 1 | ✅ |
-| 2 | Data lokal: SQLite (perangkat, aturan_otomasi, log_kejadian) + CRUD parameterized, shared_preferences (mode gelap, interval simulasi), data tetap ada setelah aplikasi ditutup | P9 | 1 | ⏳ |
+| 2 | Data lokal: SQLite (perangkat, aturan_otomasi, log_kejadian) + CRUD parameterized, shared_preferences (mode gelap, interval simulasi), data tetap ada setelah aplikasi ditutup | P9 | 1 | ✅ |
 | 3 | REST API: `CuacaService` GET Open-Meteo + POST laporan ke JSONPlaceholder, model `fromJson`/`toJson`, FutureBuilder (loading, error, kosong, timeout), cache SQLite suhu luar | P8, P9 | 1 | ⏳ |
 | 4 | Firebase: Auth + AuthGate, Firestore per pengguna secara realtime (StreamBuilder), sinkronisasi offline-first, Security Rules, FCM notifikasi suhu tinggi | P10 | 2 | ⏳ |
 | 5 | Kualitas dan rilis: integration test, temuan DevTools, ikon, splash, versi 1.0.0, keystore dan signing, APK/AAB release, README final, tag `v1.0.0`, laporan | P11, P12 | 2 | ⏳ |
@@ -23,11 +23,16 @@ Feature freeze setelah Tahap 4; Tahap 5 hanya perbaikan bug, pengujian, dan rili
   Suhu Luar (kerangka), Pengaturan, dialog Tentang.
 - Test: 16 unit test, 4 widget test.
 
-### Tahap 2: Data lokal
-- `lib/storage/app_database.dart` + DAO per tabel (parameterized query).
+### Tahap 2: Data lokal (selesai)
+- `lib/storage/app_database.dart`: skema versi 1 (tabel `perangkat`, `aturan_otomasi`,
+  `log_kejadian`), daftar migrasi untuk versi berikutnya, data contoh saat pertama dibuat.
+- DAO per tabel (`PerangkatDao`, `AturanDao`, `LogDao`) dengan parameterized query;
+  log dibatasi 200 baris terbaru, nilai sensor disimpan dengan batch.
 - `lib/storage/preferensi_storage.dart` untuk `mode_gelap` dan `interval_simulasi`.
-- State memuat data dari SQLite saat aplikasi dibuka dan menyimpan setiap perubahan.
-- Unit test SQLite memakai `sqflite_common_ffi` (dikunci 2.3.7+1 di Windows).
+- State memuat data lewat `muat()` di `main()` dan menyimpan setiap perubahan; widget test
+  tetap memakai data di memori.
+- Test: 15 test baru (SQLite, preferensi, state yang tersimpan), memakai `sqflite_common_ffi`
+  (dikunci 2.3.7+1 di Windows). Total 31 unit test, 4 widget test.
 
 ### Tahap 3: REST API
 - `lib/models/cuaca_luar.dart` (`fromJson`, `toJson`) dan `lib/services/cuaca_service.dart`.

@@ -127,6 +127,7 @@ CREATE TABLE log_kejadian (
   jenis TEXT NOT NULL, suhu REAL NOT NULL, set_point REAL NOT NULL,
   pesan TEXT NOT NULL, sinkron INTEGER NOT NULL DEFAULT 0
 );
+CREATE INDEX idx_log_waktu ON log_kejadian (waktu);
 -- Tahap 3: cache suhu luar terakhir agar tetap tampil saat offline
 CREATE TABLE cache_cuaca (
   id INTEGER PRIMARY KEY CHECK (id = 1), suhu REAL NOT NULL,

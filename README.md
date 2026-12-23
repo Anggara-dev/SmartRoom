@@ -22,16 +22,34 @@ Tahap 5 (testing dan rilis) dikerjakan bersama. Rincian ada di [docs/TAHAPAN.md]
 
 | Fitur | Status |
 |-------|--------|
-| Dasbor realtime: suhu per ruangan, set point, status AC, kejadian terbaru | ✅ Tahap 1 (data di memori) |
-| Perangkat: tambah, edit, hapus, filter per ruangan, detail, nyala/mati | ✅ Tahap 1 (data di memori) |
+| Dasbor realtime: suhu per ruangan, set point, status AC, kejadian terbaru | ✅ Tahap 1 |
+| Perangkat: tambah, edit, hapus, filter per ruangan, detail, nyala/mati | ✅ Tahap 1 |
 | Set point suhu (slider) dan saklar otomasi per ruangan | ✅ Tahap 1 |
 | Otomasi pendingin dengan histeresis dan log kejadian | ✅ Tahap 1 |
 | Simulasi sensor suhu (play/pause, interval 3/5/10 detik) | ✅ Tahap 1 |
-| Mode gelap | ✅ Tahap 1 (belum tersimpan) |
-| Penyimpanan SQLite dan shared_preferences | ⏳ Tahap 2 |
+| Mode gelap | ✅ Tahap 1 |
+| Penyimpanan offline: perangkat, aturan, dan log di SQLite; mode gelap dan interval di shared_preferences | ✅ Tahap 2 |
 | Suhu luar dari Open-Meteo dan kirim laporan (POST) | ⏳ Tahap 3 |
 | Login, Firestore realtime per pengguna, Security Rules, notifikasi FCM | ⏳ Tahap 4 |
 | Integration test, ikon, splash, signing, APK/AAB | ⏳ Tahap 5 |
+
+## Penyimpanan Lokal (Offline-first)
+
+Saat aplikasi dibuka, `main()` membaca data dari SQLite (`smart_room.db`) dan
+shared_preferences sebelum tampilan pertama muncul, jadi aplikasi tetap lengkap
+walaupun HP tidak terhubung ke internet. Setiap perubahan langsung tampil di layar,
+lalu ditulis ke penyimpanan:
+
+| Penyimpanan | Isi |
+|-------------|-----|
+| SQLite `perangkat` | sensor dan pendingin, nilai terakhir, status |
+| SQLite `aturan_otomasi` | set point, histeresis, dan saklar otomasi per ruangan |
+| SQLite `log_kejadian` | riwayat kejadian, paling banyak 200 log terbaru |
+| shared_preferences `mode_gelap` | tema terang atau gelap |
+| shared_preferences `interval_simulasi` | jarak pembacaan sensor (3, 5, atau 10 detik) |
+
+Semua query memakai parameter `?` + `whereArgs` (parameterized query). Kolom `sinkron`
+menandai baris yang belum dikirim ke Firestore dan akan dipakai pada Tahap 4.
 
 ## Cara Kerja Otomasi
 
@@ -68,13 +86,13 @@ lib/
   models/            Perangkat, AturanOtomasi, LogKejadian
   state/             ChangeNotifier: Perangkat, Otomasi, Log, Settings, Monitor
   services/          OtomasiService, SimulatorSensor (API dan Firebase di Tahap 3–4)
-  storage/           shared_preferences dan SQLite (Tahap 2)
+  storage/           AppDatabase + DAO SQLite, PreferensiStorage
   pages/             halaman UI
   widgets/           widget yang dipakai ulang
   utils/             tema, format suhu dan waktu, pembuat id, versi
 test/
-  helpers/           sumber suhu palsu (fake)
-  unit/              test model, otomasi, dan state
+  helpers/           sumber suhu palsu, database dan preferensi uji
+  unit/              test model, otomasi, state, SQLite, dan preferensi
   widget/            test navigasi dan tampilan layar kecil
 docs/
   PROPOSAL.md        user story, wireframe, arsitektur, struktur data
