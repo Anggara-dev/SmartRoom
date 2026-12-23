@@ -9,12 +9,36 @@ import 'state/monitor_state.dart';
 import 'state/otomasi_state.dart';
 import 'state/perangkat_state.dart';
 import 'state/settings_state.dart';
+import 'storage/app_database.dart';
+import 'storage/preferensi_storage.dart';
 import 'utils/app_theme.dart';
 
-void main() {
+/// Membuka penyimpanan lokal dulu, lalu menjalankan aplikasi.
+///
+/// Data dibaca dari SQLite dan shared_preferences sebelum frame pertama
+/// (offline-first), sehingga perangkat, set point, log, tema, dan interval
+/// simulasi langsung tampil seperti saat aplikasi terakhir ditutup,
+/// walaupun HP tidak terhubung ke internet.
+Future<void> main() async {
+  // Wajib dipanggil lebih dulu karena plugin (sqflite dan
+  // shared_preferences) dipakai sebelum runApp.
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Membuka smart_room.db; pada pemasangan pertama file, tabel, dan data
+  // contoh dibuat di sini.
+  final database = await AppDatabase.buka();
+  final settings = await SettingsState.muat(PreferensiStorage());
+
+  // Setiap state dikirim dalam keadaan sudah terisi data dari perangkat.
   // Di aplikasi sungguhan simulasi sensor langsung berjalan agar dasbor
   // terlihat realtime sejak dibuka.
-  runApp(const SmartRoomApp(simulasiOtomatis: true));
+  runApp(SmartRoomApp(
+    simulasiOtomatis: true,
+    settings: settings,
+    perangkat: await PerangkatState.muat(database.perangkat),
+    otomasi: await OtomasiState.muat(database.aturan),
+    log: await LogState.muat(database.log),
+  ));
 }
 
 /// Akar aplikasi: seluruh state Provider dipasang di atas MaterialApp.
@@ -24,6 +48,10 @@ class SmartRoomApp extends StatelessWidget {
     this.simulasiOtomatis = false,
     this.sumberSuhu,
     this.sekarang,
+    this.settings,
+    this.perangkat,
+    this.otomasi,
+    this.log,
   });
 
   /// True: simulasi langsung berjalan. Bawaan false agar widget test
@@ -36,18 +64,30 @@ class SmartRoomApp extends StatelessWidget {
   /// Waktu acuan data contoh; dapat diisi saat pengujian.
   final DateTime? sekarang;
 
+  /// State yang sudah dimuat dari penyimpanan oleh [main].
+  ///
+  /// Bila dikosongkan (misalnya pada widget test), dipakai state di
+  /// memori berisi data contoh sehingga test tidak membutuhkan SQLite.
+  final SettingsState? settings;
+  final PerangkatState? perangkat;
+  final OtomasiState? otomasi;
+  final LogState? log;
+
   @override
   Widget build(BuildContext context) {
     final waktu = sekarang ?? DateTime.now();
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => SettingsState()),
+        // Tanda ?? berarti: pakai state dari main() bila ada, selain itu
+        // buat state di memori (dipakai oleh widget test).
+        ChangeNotifierProvider(create: (_) => settings ?? SettingsState()),
         ChangeNotifierProvider(
-            create: (_) => PerangkatState(awal: contohPerangkat(waktu))),
+            create: (_) =>
+                perangkat ?? PerangkatState(awal: contohPerangkat(waktu))),
         ChangeNotifierProvider(
-            create: (_) => OtomasiState(awal: contohAturan())),
+            create: (_) => otomasi ?? OtomasiState(awal: contohAturan())),
         ChangeNotifierProvider(
-            create: (_) => LogState(awal: contohLog(waktu))),
+            create: (_) => log ?? LogState(awal: contohLog(waktu))),
         // MonitorState dibuat terakhir karena membutuhkan tiga state di
         // atasnya. context.read di dalam create aman karena ketiganya
         // sudah terpasang lebih dulu di MultiProvider.
