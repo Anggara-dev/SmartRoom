@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/perangkat.dart';
+import '../storage/perangkat_dao.dart';
 
 /// State fitur Perangkat: daftar sensor dan pendingin di semua ruangan.
 ///
@@ -8,12 +9,31 @@ import '../models/perangkat.dart';
 /// halaman detail. Setiap perubahan memanggil notifyListeners() sehingga
 /// semua halaman yang mendengarkan ikut diperbarui.
 ///
-/// Tahap 1: data di memori. Tahap 2: disimpan ke SQLite.
+/// Data di memori untuk tampilan; setiap perubahan juga ditulis ke SQLite
+/// melalui [PerangkatDao] bila penyimpanan diberikan (Tahap 2).
 /// Tahap 4: disinkronkan dengan Firestore secara realtime.
 class PerangkatState extends ChangeNotifier {
-  PerangkatState({List<Perangkat> awal = const []}) : _items = [...awal];
+  /// [penyimpanan] boleh kosong; tanpa penyimpanan (misalnya pada widget
+  /// test) data hanya hidup di memori.
+  PerangkatState({List<Perangkat> awal = const [], this._penyimpanan})
+      : _items = [...awal];
 
+  /// Membuat state berisi perangkat yang tersimpan di SQLite.
+  ///
+  /// Kegunaan: dipanggil di main() agar dasbor langsung menampilkan
+  /// perangkat dan nilai terakhirnya sejak tampilan pertama. Berupa fungsi
+  /// static karena konstruktor tidak dapat memakai await.
+  static Future<PerangkatState> muat(PerangkatDao penyimpanan) async =>
+      PerangkatState(
+        awal: await penyimpanan.semua(),
+        penyimpanan: penyimpanan,
+      );
+
+  /// Salinan isi tabel di memori; inilah yang dibaca oleh halaman.
   final List<Perangkat> _items;
+
+  /// DAO untuk menulis perubahan ke SQLite; null berarti hanya di memori.
+  final PerangkatDao? _penyimpanan;
 
   /// Lokasi yang sedang difilter di halaman Perangkat (null = semua).
   String? _filterLokasi;
@@ -84,60 +104,76 @@ class PerangkatState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void tambah(Perangkat perangkat) {
+  /// Menambah perangkat: ubah memori, perbarui tampilan, lalu simpan ke
+  /// SQLite. Urutan ini membuat tampilan tidak menunggu proses simpan.
+  Future<void> tambah(Perangkat perangkat) async {
     _items.add(perangkat);
     notifyListeners();
+    // Tanda ?. berarti baris ini dilewati bila penyimpanan null.
+    await _penyimpanan?.tambah(perangkat);
   }
 
-  void ubah(Perangkat perangkat) {
+  /// Mengganti perangkat yang id-nya sama; diabaikan bila tidak ada.
+  Future<void> ubah(Perangkat perangkat) async {
     final i = _items.indexWhere((p) => p.id == perangkat.id);
     if (i < 0) return;
     _items[i] = perangkat;
     _resetFilterBilaKosong();
     notifyListeners();
+    await _penyimpanan?.ubah(perangkat);
   }
 
-  void hapus(String id) {
+  /// Menghapus perangkat dari memori dan dari SQLite.
+  Future<void> hapus(String id) async {
     _items.removeWhere((p) => p.id == id);
     _resetFilterBilaKosong();
     notifyListeners();
+    await _penyimpanan?.hapus(id);
   }
 
-  /// Menyalakan/mematikan pendingin atau membuat sensor online/offline.
-  void toggleAktif(String id, {DateTime? waktu}) {
+  /// Menyalakan/mematikan pendingin atau membuat sensor online/offline;
+  /// penyimpanannya ditangani oleh [ubah].
+  Future<void> toggleAktif(String id, {DateTime? waktu}) async {
     final p = cari(id);
     if (p == null) return;
-    ubah(p.copyWith(aktif: !p.aktif, diperbarui: waktu ?? DateTime.now()));
+    await ubah(
+        p.copyWith(aktif: !p.aktif, diperbarui: waktu ?? DateTime.now()));
   }
 
   /// Memperbarui nilai banyak sensor sekaligus (dipakai simulator).
   ///
-  /// Hanya satu kali notifyListeners() untuk semua sensor, sehingga
-  /// tampilan dibangun ulang sekali per langkah simulasi.
-  void perbaruiNilai(Map<String, double> nilaiBaru, DateTime waktu) {
+  /// Hanya satu kali notifyListeners() dan satu batch SQLite untuk semua
+  /// sensor, sehingga tampilan dibangun ulang sekali per langkah simulasi.
+  Future<void> perbaruiNilai(
+      Map<String, double> nilaiBaru, DateTime waktu) async {
     if (nilaiBaru.isEmpty) return;
+    final berubah = <Perangkat>[];
     for (var i = 0; i < _items.length; i++) {
       final nilai = nilaiBaru[_items[i].id];
       if (nilai != null) {
         _items[i] =
             _items[i].copyWith(nilaiTerakhir: nilai, diperbarui: waktu);
+        berubah.add(_items[i]);
       }
     }
     notifyListeners();
+    await _penyimpanan?.ubahBanyak(berubah);
   }
 
   /// Menyalakan atau mematikan semua pendingin di [lokasi] (dipakai
   /// aturan otomasi).
-  void setPendingin(String lokasi, bool menyala, DateTime waktu) {
-    var berubah = false;
+  Future<void> setPendingin(String lokasi, bool menyala, DateTime waktu) async {
+    final berubah = <Perangkat>[];
     for (var i = 0; i < _items.length; i++) {
       final p = _items[i];
       if (p.lokasi == lokasi && !p.isSensor && p.aktif != menyala) {
         _items[i] = p.copyWith(aktif: menyala, diperbarui: waktu);
-        berubah = true;
+        berubah.add(_items[i]);
       }
     }
-    if (berubah) notifyListeners();
+    if (berubah.isEmpty) return;
+    notifyListeners();
+    await _penyimpanan?.ubahBanyak(berubah);
   }
 
   /// Kembali ke "Semua" bila lokasi yang difilter tidak lagi dipakai,

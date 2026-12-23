@@ -1,16 +1,28 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/aturan_otomasi.dart';
+import '../storage/aturan_dao.dart';
 
 /// State fitur Otomasi: set point suhu dan saklar otomasi per ruangan.
 ///
 /// Kegunaan: dibaca halaman Otomasi (slider dan switch), dasbor
 /// (menampilkan set point), dan MonitorState (menilai kapan pendingin
-/// dinyalakan).
+/// dinyalakan). Setiap perubahan ditulis ke SQLite melalui [AturanDao]
+/// bila penyimpanan diberikan.
 class OtomasiState extends ChangeNotifier {
-  OtomasiState({List<AturanOtomasi> awal = const []}) : _items = [...awal];
+  /// [penyimpanan] boleh kosong; tanpa penyimpanan data hanya di memori.
+  OtomasiState({List<AturanOtomasi> awal = const [], this._penyimpanan})
+      : _items = [...awal];
+
+  /// Membuat state berisi aturan yang tersimpan di SQLite, dipanggil di
+  /// main() agar set point terakhir langsung dipakai simulasi.
+  static Future<OtomasiState> muat(AturanDao penyimpanan) async =>
+      OtomasiState(awal: await penyimpanan.semua(), penyimpanan: penyimpanan);
 
   final List<AturanOtomasi> _items;
+
+  /// DAO untuk menulis perubahan ke SQLite; null berarti hanya di memori.
+  final AturanDao? _penyimpanan;
 
   /// Semua aturan terurut nama lokasi.
   List<AturanOtomasi> get semua {
@@ -38,45 +50,55 @@ class OtomasiState extends ChangeNotifier {
   /// Menambah aturan baru.
   ///
   /// Mengembalikan false bila lokasi tersebut sudah punya aturan, karena
-  /// satu ruangan hanya boleh memiliki satu set point.
-  bool tambah(AturanOtomasi aturan) {
+  /// satu ruangan hanya boleh memiliki satu set point. Pemeriksaan ini
+  /// dilakukan sebelum menulis ke SQLite, jadi kolom UNIQUE di database
+  /// tidak sampai melempar error.
+  Future<bool> tambah(AturanOtomasi aturan) async {
     if (aturanUntuk(aturan.lokasi) != null) return false;
-    _items.add(aturan.copyWith(setPoint: rapikanSetPoint(aturan.setPoint)));
+    final rapi = aturan.copyWith(setPoint: rapikanSetPoint(aturan.setPoint));
+    _items.add(rapi);
     notifyListeners();
+    await _penyimpanan?.tambah(rapi);
     return true;
   }
 
   /// Mengganti aturan yang id-nya sama. Mengembalikan false bila lokasi
   /// baru sudah dipakai aturan lain.
-  bool ubah(AturanOtomasi aturan) {
+  Future<bool> ubah(AturanOtomasi aturan) async {
     final i = _items.indexWhere((a) => a.id == aturan.id);
     if (i < 0) return false;
     final lain = aturanUntuk(aturan.lokasi);
     if (lain != null && lain.id != aturan.id) return false;
-    _items[i] = aturan.copyWith(setPoint: rapikanSetPoint(aturan.setPoint));
+    final rapi = aturan.copyWith(setPoint: rapikanSetPoint(aturan.setPoint));
+    _items[i] = rapi;
     notifyListeners();
+    await _penyimpanan?.ubah(rapi);
     return true;
   }
 
-  void hapus(String id) {
+  /// Menghapus aturan dari memori dan dari SQLite.
+  Future<void> hapus(String id) async {
     _items.removeWhere((a) => a.id == id);
     notifyListeners();
+    await _penyimpanan?.hapus(id);
   }
 
-  /// Dipanggil saat slider set point digeser.
-  void setSetPoint(String id, double nilai) {
+  /// Dipanggil saat slider set point digeser; penyimpanannya ditangani
+  /// oleh [ubah].
+  Future<void> setSetPoint(String id, double nilai) async {
     final a = cari(id);
     if (a == null) return;
     final rapi = rapikanSetPoint(nilai);
+    // Nilai sama: tidak perlu membangun ulang tampilan atau menyimpan.
     if (a.setPoint == rapi) return;
-    ubah(a.copyWith(setPoint: rapi));
+    await ubah(a.copyWith(setPoint: rapi));
   }
 
   /// Dipanggil saat switch otomasi ditekan.
-  void setAktif(String id, bool aktif) {
+  Future<void> setAktif(String id, bool aktif) async {
     final a = cari(id);
     if (a == null || a.aktif == aktif) return;
-    ubah(a.copyWith(aktif: aktif));
+    await ubah(a.copyWith(aktif: aktif));
   }
 
   /// Membatasi set point ke rentang yang diizinkan dan membulatkannya ke

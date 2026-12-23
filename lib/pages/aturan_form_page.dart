@@ -40,7 +40,7 @@ class _AturanFormPageState extends State<AturanFormPage> {
     super.dispose();
   }
 
-  void _simpan() {
+  Future<void> _simpan() async {
     if (!_formKey.currentState!.validate()) return;
     final state = context.read<OtomasiState>();
     final aturan = AturanOtomasi(
@@ -50,7 +50,12 @@ class _AturanFormPageState extends State<AturanFormPage> {
       aktif: _aktif,
       histeresis: widget.awal?.histeresis ?? 1.0,
     );
-    final berhasil = _edit ? state.ubah(aturan) : state.tambah(aturan);
+    // Ditunggu (await) karena hasil true/false dibutuhkan untuk memilih
+    // antara menutup form atau menampilkan pesan.
+    final berhasil =
+        _edit ? await state.ubah(aturan) : await state.tambah(aturan);
+    // Halaman mungkin sudah ditutup selama menunggu penyimpanan.
+    if (!mounted) return;
     if (!berhasil) {
       // Satu ruangan hanya boleh punya satu set point.
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(

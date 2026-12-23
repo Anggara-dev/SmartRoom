@@ -1,21 +1,35 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/log_kejadian.dart';
+import '../storage/log_dao.dart';
 
 /// State fitur Log: riwayat kejadian di semua ruangan.
 ///
 /// Kegunaan: MonitorState menambah log saat suhu melampaui set point
 /// atau pendingin berubah status; halaman Log dan dasbor menampilkannya.
+/// Setiap log juga ditulis ke SQLite melalui [LogDao] bila penyimpanan
+/// diberikan, sehingga riwayat tetap ada setelah aplikasi ditutup.
 class LogState extends ChangeNotifier {
-  LogState({List<LogKejadian> awal = const []}) : _items = [...awal] {
+  /// [penyimpanan] boleh kosong; tanpa penyimpanan log hanya di memori.
+  LogState({List<LogKejadian> awal = const [], this._penyimpanan})
+      : _items = [...awal] {
     _urutkan();
   }
 
-  /// Batas log yang disimpan di memori agar aplikasi tetap ringan bila
-  /// simulasi berjalan lama. Log tertua dibuang lebih dulu.
+  /// Membuat state berisi log terbaru yang tersimpan di SQLite.
+  static Future<LogState> muat(LogDao penyimpanan) async => LogState(
+        awal: await penyimpanan.semua(batas: batasJumlah),
+        penyimpanan: penyimpanan,
+      );
+
+  /// Batas log yang disimpan (di memori dan di SQLite) agar aplikasi tetap
+  /// ringan bila simulasi berjalan lama. Log tertua dibuang lebih dulu.
   static const int batasJumlah = 200;
 
   final List<LogKejadian> _items;
+
+  /// DAO untuk menulis log ke SQLite; null berarti hanya di memori.
+  final LogDao? _penyimpanan;
 
   /// Filter jenis di halaman Log (null = semua jenis).
   JenisLog? _filter;
@@ -47,20 +61,24 @@ class LogState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void tambah(LogKejadian log) {
+  /// Menambah log di memori lalu menyimpannya; SQLite juga membuang log
+  /// tertua di luar [batasJumlah].
+  Future<void> tambah(LogKejadian log) async {
     _items.insert(0, log);
     _urutkan();
     if (_items.length > batasJumlah) {
       _items.removeRange(batasJumlah, _items.length);
     }
     notifyListeners();
+    await _penyimpanan?.tambah(log, batas: batasJumlah);
   }
 
   /// Menghapus seluruh log (tombol "Hapus semua" di halaman Log).
-  void hapusSemua() {
+  Future<void> hapusSemua() async {
     if (_items.isEmpty) return;
     _items.clear();
     notifyListeners();
+    await _penyimpanan?.hapusSemua();
   }
 
   /// Urutan terbaru di atas. Sort di Dart stabil, jadi log dengan waktu

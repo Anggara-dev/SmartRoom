@@ -88,7 +88,13 @@ class MonitorState extends ChangeNotifier {
   /// Satu putaran monitoring untuk semua ruangan.
   ///
   /// Dipisah dari timer agar dapat dipanggil langsung oleh unit test.
-  void langkah() {
+  ///
+  /// Method state (perbaruiNilai, setPendingin, tambah) mengubah memori
+  /// seketika lalu mengembalikan Future penulisan ke SQLite. Future itu
+  /// dikumpulkan di [penulisan] dan baru ditunggu di akhir, sehingga
+  /// logika otomasi tidak tertahan oleh proses simpan.
+  Future<void> langkah() async {
+    final penulisan = <Future<void>>[];
     final sekarang = _jam();
     final daftarLokasi = _perangkat.daftarLokasi;
 
@@ -108,7 +114,7 @@ class MonitorState extends ChangeNotifier {
             _sumber.bacaSuhu(sensor, pendinginMenyala: menyala);
       }
     }
-    _perangkat.perbaruiNilai(bacaan, sekarang);
+    penulisan.add(_perangkat.perbaruiNilai(bacaan, sekarang));
 
     // 3. Nilai setiap ruangan yang punya aturan dan sensor online.
     for (final lokasi in daftarLokasi) {
@@ -130,10 +136,10 @@ class MonitorState extends ChangeNotifier {
       // 4. Jalankan perintah pendingin lalu catat kejadiannya.
       final perintah = hasil.pendingin;
       if (perintah != null) {
-        _perangkat.setPendingin(lokasi, perintah, sekarang);
+        penulisan.add(_perangkat.setPendingin(lokasi, perintah, sekarang));
       }
       for (final jenis in hasil.kejadian) {
-        _log.tambah(LogKejadian(
+        penulisan.add(_log.tambah(LogKejadian(
           id: buatId(),
           waktu: sekarang,
           lokasi: lokasi,
@@ -146,13 +152,16 @@ class MonitorState extends ChangeNotifier {
             suhu: sesudah,
             setPoint: aturan.setPoint,
           ),
-        ));
+        )));
       }
     }
 
     _terakhir = sekarang;
     _jumlahLangkah++;
     notifyListeners();
+
+    // Menunggu semua penulisan SQLite langkah ini selesai.
+    await Future.wait(penulisan);
   }
 
   /// Timer wajib dihentikan saat state dibuang agar tidak terus berjalan

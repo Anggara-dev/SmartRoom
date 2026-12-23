@@ -47,7 +47,7 @@ void main() {
       expect(state.suhuRuangan('Gudang'), isNull);
     });
 
-    test('filter lokasi dan notifikasi ke listener', () {
+    test('filter lokasi dan notifikasi ke listener', () async {
       final state = PerangkatState(awal: [
         _sensor('s1', 'Lab A', 26),
         _sensor('s2', 'Lab B', 27),
@@ -60,27 +60,27 @@ void main() {
       expect(state.tampil.map((p) => p.id), ['s2']);
       expect(notifikasi, 1);
       // Filter kembali ke Semua bila perangkat terakhir di lokasi dihapus.
-      state.hapus('s2');
+      await state.hapus('s2');
       expect(state.filterLokasi, isNull);
     });
   });
 
   group('OtomasiState', () {
-    test('set point dibulatkan 0,5 dan dibatasi rentangnya', () {
+    test('set point dibulatkan 0,5 dan dibatasi rentangnya', () async {
       final state = OtomasiState(awal: const [
         AturanOtomasi(id: 'a1', lokasi: 'Lab', setPoint: 27),
       ]);
-      state.setSetPoint('a1', 27.3);
+      await state.setSetPoint('a1', 27.3);
       expect(state.cari('a1')!.setPoint, 27.5);
-      state.setSetPoint('a1', 50);
+      await state.setSetPoint('a1', 50);
       expect(state.cari('a1')!.setPoint, AturanOtomasi.setPointMaks);
     });
 
-    test('satu lokasi hanya boleh punya satu aturan', () {
+    test('satu lokasi hanya boleh punya satu aturan', () async {
       final state = OtomasiState(awal: const [
         AturanOtomasi(id: 'a1', lokasi: 'Lab', setPoint: 27),
       ]);
-      final berhasil = state
+      final berhasil = await state
           .tambah(const AturanOtomasi(id: 'a2', lokasi: 'Lab', setPoint: 25));
       expect(berhasil, isFalse);
       expect(state.semua, hasLength(1));
@@ -88,7 +88,7 @@ void main() {
   });
 
   group('LogState', () {
-    test('log terbaru di atas dan filter per jenis', () {
+    test('log terbaru di atas dan filter per jenis', () async {
       LogKejadian log(String id, int menit, JenisLog jenis) => LogKejadian(
             id: id,
             waktu: _waktu.add(Duration(minutes: menit)),
@@ -99,7 +99,7 @@ void main() {
             pesan: id,
           );
       final state = LogState(awal: [log('lama', 1, JenisLog.suhuTinggi)]);
-      state.tambah(log('baru', 5, JenisLog.pendinginNyala));
+      await state.tambah(log('baru', 5, JenisLog.pendinginNyala));
 
       expect(state.semua.map((l) => l.id), ['baru', 'lama']);
       state.setFilter(JenisLog.suhuTinggi);
@@ -135,10 +135,11 @@ void main() {
 
     tearDown(() => monitor.dispose());
 
-    test('suhu melewati set point: AC dinyalakan dan dua log dicatat', () {
+    test('suhu melewati set point: AC dinyalakan dan dua log dicatat',
+        () async {
       sumber.nilai['s1'] = 28.4;
 
-      monitor.langkah();
+      await monitor.langkah();
 
       expect(perangkat.cari('s1')!.nilaiTerakhir, 28.4);
       expect(perangkat.pendinginMenyala('Lab'), isTrue);
@@ -147,12 +148,12 @@ void main() {
       expect(monitor.jumlahLangkah, 1);
     });
 
-    test('setelah suhu turun sampai batas mati, AC dimatikan', () {
+    test('setelah suhu turun sampai batas mati, AC dimatikan', () async {
       sumber.nilai['s1'] = 28.4;
-      monitor.langkah(); // AC menyala
+      await monitor.langkah(); // AC menyala
       sumber.nilai['s1'] = 26.8;
 
-      monitor.langkah();
+      await monitor.langkah();
 
       expect(perangkat.pendinginMenyala('Lab'), isFalse);
       expect(log.semua.first.jenis, JenisLog.pendinginMati);
