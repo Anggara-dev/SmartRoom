@@ -31,7 +31,7 @@ Tahap 5 (testing dan rilis) dikerjakan bersama. Rincian ada di [docs/TAHAPAN.md]
 | Penyimpanan offline: perangkat, aturan, dan log di SQLite; mode gelap dan interval di shared_preferences | ✅ Tahap 2 |
 | Suhu luar dari Open-Meteo (GET) dengan cache offline, kirim laporan suhu tinggi (POST) | ✅ Tahap 3 |
 | Login, Firestore realtime per pengguna, Security Rules, notifikasi FCM | ✅ Tahap 4 |
-| Integration test, ikon, splash, signing, APK/AAB | ⏳ Tahap 5 |
+| Integration test, ikon, splash, versi 1.0.0, signing release, APK/AAB | ✅ Tahap 5 |
 
 ## Penyimpanan Lokal (Offline-first)
 
@@ -124,6 +124,8 @@ docs/
   TAHAPAN.md         rencana 5 tahap dan alur kerja Git
   FIREBASE.md        langkah menyiapkan Firebase, uji Security Rules dan FCM
   DEVTOOLS.md        format pencatatan temuan Flutter DevTools
+  RILIS.md           keystore, signing, build APK/AAB, tag v1.0.0
+assets/icon/         gambar sumber ikon dan splash
 firestore.rules      Security Rules Firestore
 ```
 
@@ -168,6 +170,17 @@ Konfigurasi hasil FlutterFire (`lib/firebase_options.dart`,
 `android/app/google-services.json`) boleh di-commit; keamanan data dijaga oleh Security
 Rules, bukan oleh kerahasiaan berkas itu. Langkah lengkap dan skenario uji ada di
 [docs/FIREBASE.md](docs/FIREBASE.md).
+
+## Rilis
+
+Versi **1.0.0** (`version: 1.0.0+1` di pubspec.yaml).
+
+- Ikon dan splash dibuat dari `assets/icon/` dengan `flutter_launcher_icons` dan
+  `flutter_native_splash` (adaptive icon Android 8+, splash Android 12, mode gelap).
+- Build release memakai R8 (`isMinifyEnabled`, `isShrinkResources`) dan ditandatangani
+  keystore kelompok lewat `android/key.properties`, yang tidak ikut di-commit.
+- Langkah membuat keystore, build APK/AAB, memeriksa tanda tangan, dan tag `v1.0.0` ada
+  di [docs/RILIS.md](docs/RILIS.md). Riwayat perubahan ada di [CHANGELOG.md](CHANGELOG.md).
 
 ## Struktur Data
 

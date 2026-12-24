@@ -1,3 +1,6 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 // Build aplikasi Android SmartRoom (id.ac.ith.smart_room).
 // `flutterfire configure` menambahkan plugin google-services ke blok plugins
 // di bawah ini secara otomatis (Tahap 4, lihat docs/FIREBASE.md).
@@ -9,6 +12,15 @@ plugins {
     // END: FlutterFire Configuration
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Signing release (Tahap 5): lokasi keystore dan kata sandinya dibaca dari
+// android/key.properties. Berkas itu dan keystore .jks TIDAK boleh di-commit
+// (sudah ada di .gitignore). Contoh isinya: android/key.properties.example.
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
 }
 
 android {
@@ -37,11 +49,32 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            keyAlias = keystoreProperties["keyAlias"] as String?
+            keyPassword = keystoreProperties["keyPassword"] as String?
+            storeFile = keystoreProperties["storeFile"]?.let { file(it as String) }
+            storePassword = keystoreProperties["storePassword"] as String?
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Tanpa key.properties (misalnya di laptop anggota lain), release
+            // memakai kunci debug agar tetap bisa dicoba. APK seperti itu
+            // tidak boleh dikumpulkan; lihat docs/RILIS.md.
+            signingConfig = if (keystorePropertiesFile.exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                project.logger.warn(
+                    "PERINGATAN: android/key.properties tidak ada, " +
+                        "build release ditandatangani dengan kunci debug."
+                )
+                signingConfigs.getByName("debug")
+            }
+            // R8: membuang kode dan resource yang tidak dipakai.
+            isMinifyEnabled = true
+            isShrinkResources = true
         }
     }
 }

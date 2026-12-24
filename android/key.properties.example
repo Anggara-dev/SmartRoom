@@ -1,0 +1,11 @@
+# Contoh isi android/key.properties untuk signing release (Tahap 5).
+#
+# 1. Salin berkas ini menjadi android/key.properties (berkas itu sudah ada di
+#    .gitignore, jadi tidak ikut ter-commit).
+# 2. Isi sendiri di laptop masing-masing. Jangan menulis kata sandi asli di
+#    berkas contoh ini, di laporan, di chat, atau di sistem pengumpulan.
+# 3. Simpan keystore .jks di luar folder repository dan buat cadangannya.
+storePassword=ISI_SENDIRI
+keyPassword=ISI_SENDIRI
+keyAlias=smartroom
+storeFile=D:/KEYSTORE/smartroom-release.jks

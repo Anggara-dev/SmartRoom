@@ -9,7 +9,7 @@ dan di-push oleh anggota penanggung jawab (PJ) dari akun GitHub-nya sendiri.
 | 2 | Data lokal: SQLite (perangkat, aturan_otomasi, log_kejadian) + CRUD parameterized, shared_preferences (mode gelap, interval simulasi), data tetap ada setelah aplikasi ditutup | P9 | 1 | ✅ |
 | 3 | REST API: `CuacaService` GET Open-Meteo + `LaporanService` POST laporan ke JSONPlaceholder, model `fromJson`/`toJson`, FutureBuilder (loading, error, kosong, timeout), cache SQLite suhu luar | P8, P9 | 1 | ✅ |
 | 4 | Firebase: Auth + AuthGate, Firestore per pengguna secara realtime (StreamBuilder), sinkronisasi offline-first, Security Rules, FCM notifikasi suhu tinggi | P10 | 2 | ✅ |
-| 5 | Kualitas dan rilis: integration test, temuan DevTools, ikon, splash, versi 1.0.0, keystore dan signing, APK/AAB release, README final, tag `v1.0.0`, laporan | P11, P12 | 2 | ⏳ |
+| 5 | Kualitas dan rilis: integration test, temuan DevTools, ikon, splash, versi 1.0.0, keystore dan signing, APK/AAB release, README final, tag `v1.0.0`, laporan | P11, P12 | 2 | ✅ kode |
 
 Feature freeze setelah Tahap 4; Tahap 5 hanya perbaikan bug, pengujian, dan rilis.
 
@@ -65,9 +65,20 @@ Feature freeze setelah Tahap 4; Tahap 5 hanya perbaikan bug, pengujian, dan rili
   keluar, Data Cloud realtime). Total 60 unit test, 19 widget test.
 
 ### Tahap 5: Kualitas dan rilis
-- `integration_test/` alur utama; temuan DevTools (Inspector, Performance, Memory, Network).
-- Ikon, splash, versi 1.0.0, keystore latihan, signing release, APK dan AAB.
-- README final, laporan PDF, video demo, slide, tag `v1.0.0`.
+Sudah ada di kode:
+- Ikon dan splash orisinal (`assets/icon/`), `flutter_launcher_icons`, `flutter_native_splash`,
+  versi 1.0.0.
+- `integration_test/app_test.dart`: login, tambah perangkat, tambah aturan, log suhu tinggi,
+  data tersimpan di SQLite, keluar.
+- Format temuan DevTools di [DEVTOOLS.md](DEVTOOLS.md).
+- Signing release dari `android/key.properties` (tidak di-commit), R8, panduan
+  [RILIS.md](RILIS.md), README final, [CHANGELOG.md](../CHANGELOG.md).
+
+Dikerjakan langsung oleh anggota (tidak bisa dibuat otomatis):
+- [ ] Menjalankan integration test di HP/emulator dan mengisi temuan DevTools.
+- [ ] Membuat keystore, build APK dan AAB release, memeriksa tanda tangan.
+- [ ] Tag `v1.0.0` dan GitHub Release.
+- [ ] Laporan PDF (termasuk pernyataan penggunaan AI), video demo, dan slide.
 
 ## Pesan commit yang disarankan
 
