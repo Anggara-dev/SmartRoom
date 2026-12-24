@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../models/aturan_otomasi.dart';
+import 'sinkron_dao.dart';
 
 /// Operasi CRUD tabel `aturan_otomasi` dengan parameterized query.
 ///
@@ -46,5 +47,7 @@ class AturanDao {
   /// Delete: menghapus aturan berdasarkan id.
   Future<void> hapus(String id) async {
     await _db.delete(tabel, where: 'id = ?', whereArgs: [id]);
+    // Tahap 4: dokumen Firestore-nya ikut dihapus saat sinkron berikutnya.
+    await SinkronDao(_db).catatHapus('aturan', id);
   }
 }

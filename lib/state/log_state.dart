@@ -83,6 +83,18 @@ class LogState extends ChangeNotifier {
     await _penyimpanan?.tandaiTerkirim(id);
   }
 
+  /// Membaca ulang log terbaru dari SQLite (Tahap 4, setelah sinkron).
+  Future<void> muatUlang() async {
+    final penyimpanan = _penyimpanan;
+    if (penyimpanan == null) return;
+    final data = await penyimpanan.semua(batas: batasJumlah);
+    _items
+      ..clear()
+      ..addAll(data);
+    _urutkan();
+    notifyListeners();
+  }
+
   /// Menghapus seluruh log (tombol "Hapus semua" di halaman Log).
   Future<void> hapusSemua() async {
     if (_items.isEmpty) return;

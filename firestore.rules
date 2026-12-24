@@ -1,0 +1,92 @@
+rules_version = '2';
+
+// Security Rules SmartRoom (Tahap 4).
+//
+// Prinsip: setiap akun hanya boleh membaca dan menulis datanya sendiri di
+// users/{uid}. Isi dokumen divalidasi (kunci dan tipe) agar data rusak atau
+// berbahaya tidak bisa ditulis walaupun seseorang memakai API langsung.
+// Publikasikan lewat Firebase Console > Firestore > Rules, atau:
+//   firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function masukSebagai(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function teks(nilai, maks) {
+      return nilai is string && nilai.size() > 0 && nilai.size() <= maks;
+    }
+
+    function angka(nilai) {
+      return nilai is int || nilai is float;
+    }
+
+    // users/{uid}: email dan token FCM HP terakhir.
+    match /users/{uid} {
+      allow read: if masukSebagai(uid);
+      allow create, update: if masukSebagai(uid)
+        && request.resource.data.keys().hasOnly(['email', 'fcmToken', 'diperbarui'])
+        && (!('email' in request.resource.data)
+            || request.resource.data.email == request.auth.token.email)
+        && (!('fcmToken' in request.resource.data)
+            || teks(request.resource.data.fcmToken, 4096))
+        && request.resource.data.diperbarui is int;
+      allow delete: if false;
+
+      match /perangkat/{id} {
+        allow read, delete: if masukSebagai(uid);
+        allow create, update: if masukSebagai(uid)
+          && request.resource.data.keys().hasAll(
+               ['nama', 'lokasi', 'jenis', 'nilaiTerakhir', 'aktif', 'diperbarui'])
+          && request.resource.data.keys().hasOnly(
+               ['nama', 'lokasi', 'jenis', 'nilaiTerakhir', 'aktif', 'diperbarui'])
+          && teks(request.resource.data.nama, 60)
+          && teks(request.resource.data.lokasi, 60)
+          && request.resource.data.jenis in ['sensorSuhu', 'pendingin']
+          && angka(request.resource.data.nilaiTerakhir)
+          && request.resource.data.aktif is bool
+          && request.resource.data.diperbarui is int;
+      }
+
+      match /aturan/{id} {
+        allow read, delete: if masukSebagai(uid);
+        allow create, update: if masukSebagai(uid)
+          && request.resource.data.keys().hasAll(
+               ['lokasi', 'setPoint', 'aktif', 'histeresis'])
+          && request.resource.data.keys().hasOnly(
+               ['lokasi', 'setPoint', 'aktif', 'histeresis'])
+          && teks(request.resource.data.lokasi, 60)
+          && angka(request.resource.data.setPoint)
+          && request.resource.data.setPoint >= 16
+          && request.resource.data.setPoint <= 35
+          && request.resource.data.aktif is bool
+          && angka(request.resource.data.histeresis)
+          && request.resource.data.histeresis > 0
+          && request.resource.data.histeresis <= 5;
+      }
+
+      match /log/{id} {
+        allow read, delete: if masukSebagai(uid);
+        allow create, update: if masukSebagai(uid)
+          && request.resource.data.keys().hasAll(
+               ['waktu', 'lokasi', 'jenis', 'suhu', 'setPoint', 'pesan', 'terkirim'])
+          && request.resource.data.keys().hasOnly(
+               ['waktu', 'lokasi', 'jenis', 'suhu', 'setPoint', 'pesan', 'terkirim'])
+          && request.resource.data.waktu is int
+          && teks(request.resource.data.lokasi, 60)
+          && request.resource.data.jenis in
+               ['suhuTinggi', 'suhuNormal', 'pendinginNyala', 'pendinginMati']
+          && angka(request.resource.data.suhu)
+          && angka(request.resource.data.setPoint)
+          && teks(request.resource.data.pesan, 300)
+          && request.resource.data.terkirim is bool;
+      }
+    }
+
+    // Selain di atas: tolak semuanya.
+    match /{dokumen=**} {
+      allow read, write: if false;
+    }
+  }
+}

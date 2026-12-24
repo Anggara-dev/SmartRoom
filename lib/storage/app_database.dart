@@ -6,6 +6,7 @@ import 'aturan_dao.dart';
 import 'cache_cuaca_dao.dart';
 import 'log_dao.dart';
 import 'perangkat_dao.dart';
+import 'sinkron_dao.dart';
 
 /// Database SQLite lokal SmartRoom (`smart_room.db`).
 ///
@@ -24,7 +25,8 @@ class AppDatabase {
       : perangkat = PerangkatDao(db),
         aturan = AturanDao(db),
         log = LogDao(db),
-        cacheCuaca = CacheCuacaDao(db);
+        cacheCuaca = CacheCuacaDao(db),
+        sinkron = SinkronDao(db);
 
   /// Koneksi SQLite yang dipakai bersama oleh ketiga DAO.
   final Database db;
@@ -36,6 +38,9 @@ class AppDatabase {
 
   /// Cache suhu luar dari Open-Meteo (Tahap 3).
   final CacheCuacaDao cacheCuaca;
+
+  /// Status sinkronisasi dengan Firestore (Tahap 4).
+  final SinkronDao sinkron;
 
   /// Nama file database di folder data aplikasi pada perangkat.
   static const String namaFile = 'smart_room.db';
@@ -107,6 +112,18 @@ class AppDatabase {
       'ALTER TABLE log_kejadian ADD COLUMN terkirim INTEGER NOT NULL '
           'DEFAULT 0',
     ],
+    // Versi 3 (Tahap 4): dokumen Firestore yang harus dihapus saat online.
+    // Baris yang dihapus dari SQLite tidak bisa lagi ditandai sinkron = 0,
+    // jadi id-nya dicatat di sini sampai penghapusan terkirim.
+    [
+      '''
+      CREATE TABLE hapus_tertunda (
+        koleksi TEXT NOT NULL,
+        id TEXT NOT NULL,
+        PRIMARY KEY (koleksi, id)
+      )
+      ''',
+    ],
   ];
 
   /// Versi skema saat ini, sama dengan jumlah elemen [migrasi].
@@ -166,6 +183,17 @@ class AppDatabase {
     }
     // noResult: id hasil insert tidak dibutuhkan, jadi tidak dikembalikan.
     await batch.commit(noResult: true);
+  }
+
+  /// Menghapus data milik akun dari HP saat keluar (Tahap 4), lalu
+  /// mengisi data contoh lagi bila [isiContoh] true, sehingga akun baru
+  /// tetap mulai dengan 3 ruangan contoh seperti pada pemasangan pertama.
+  Future<void> kosongkanDataPengguna({
+    bool isiContoh = true,
+    DateTime Function() jam = DateTime.now,
+  }) async {
+    await sinkron.kosongkan();
+    if (isiContoh) await _isiDataContoh(db, jam());
   }
 
   /// Menutup koneksi database; dipakai pada test untuk meniru aplikasi

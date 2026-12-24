@@ -18,6 +18,7 @@ class PreferensiStorage {
   /// membaca selalu sama.
   static const String kunciModeGelap = 'mode_gelap';
   static const String kunciIntervalSimulasi = 'interval_simulasi';
+  static const String kunciUidDataLokal = 'uid_data_lokal';
 
   /// Mode gelap; bawaan false (tema terang) bila belum pernah diatur.
   Future<bool> bacaModeGelap() async =>
@@ -33,4 +34,15 @@ class PreferensiStorage {
   /// Menyimpan interval yang dipilih di halaman Pengaturan.
   Future<void> simpanIntervalSimulasi(int detik) =>
       _prefs.setInt(kunciIntervalSimulasi, detik);
+
+  /// Uid akun pemilik data di SQLite (Tahap 4); null bila data lokal
+  /// belum milik akun mana pun (baru dipasang atau sesudah keluar).
+  ///
+  /// Kegunaan: mencegah data akun A terkirim ke cloud akun B saat dua
+  /// akun bergantian memakai HP yang sama.
+  Future<String?> bacaUidDataLokal() => _prefs.getString(kunciUidDataLokal);
+
+  Future<void> simpanUidDataLokal(String? uid) => uid == null
+      ? _prefs.remove(kunciUidDataLokal)
+      : _prefs.setString(kunciUidDataLokal, uid);
 }

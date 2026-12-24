@@ -103,6 +103,8 @@ class _PerangkatFormPageState extends State<PerangkatFormPage> {
             TextFormField(
               key: const Key('field_nama_perangkat'),
               controller: _nama,
+              // Batas panjang juga diperiksa Security Rules Firestore.
+              maxLength: 40,
               decoration: const InputDecoration(
                   labelText: 'Nama perangkat', border: OutlineInputBorder()),
               textInputAction: TextInputAction.next,
@@ -113,6 +115,7 @@ class _PerangkatFormPageState extends State<PerangkatFormPage> {
             TextFormField(
               key: const Key('field_lokasi_perangkat'),
               controller: _lokasi,
+              maxLength: 40,
               decoration: const InputDecoration(
                   labelText: 'Lokasi (ruangan)', border: OutlineInputBorder()),
               textInputAction: TextInputAction.next,

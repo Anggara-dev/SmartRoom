@@ -30,7 +30,7 @@ Tahap 5 (testing dan rilis) dikerjakan bersama. Rincian ada di [docs/TAHAPAN.md]
 | Mode gelap | ✅ Tahap 1 |
 | Penyimpanan offline: perangkat, aturan, dan log di SQLite; mode gelap dan interval di shared_preferences | ✅ Tahap 2 |
 | Suhu luar dari Open-Meteo (GET) dengan cache offline, kirim laporan suhu tinggi (POST) | ✅ Tahap 3 |
-| Login, Firestore realtime per pengguna, Security Rules, notifikasi FCM | ⏳ Tahap 4 |
+| Login, Firestore realtime per pengguna, Security Rules, notifikasi FCM | ✅ Tahap 4 |
 | Integration test, ikon, splash, signing, APK/AAB | ⏳ Tahap 5 |
 
 ## Penyimpanan Lokal (Offline-first)
@@ -47,9 +47,10 @@ lalu ditulis ke penyimpanan:
 | SQLite `log_kejadian` | riwayat kejadian, paling banyak 200 log terbaru |
 | shared_preferences `mode_gelap` | tema terang atau gelap |
 | shared_preferences `interval_simulasi` | jarak pembacaan sensor (3, 5, atau 10 detik) |
+| shared_preferences `uid_data_lokal` | akun pemilik data SQLite di HP ini (Tahap 4) |
 
 Semua query memakai parameter `?` + `whereArgs` (parameterized query). Kolom `sinkron`
-menandai baris yang belum dikirim ke Firestore dan akan dipakai pada Tahap 4.
+menandai baris yang belum dikirim ke Firestore (lihat bagian Firebase).
 
 ## Cara Kerja Otomasi
 
@@ -63,12 +64,17 @@ Histeresis mencegah pendingin menyala-mati terus saat suhu naik turun di sekitar
 
 ## Menjalankan Aplikasi
 
-Prasyarat: Flutter stable 3.47 atau lebih baru (Dart ≥ 3.13) dan perangkat/emulator Android.
+Prasyarat: Flutter stable 3.47 atau lebih baru (Dart ≥ 3.13) dan perangkat/emulator Android
+dengan Google Play Services (untuk FCM).
 
 ```
 flutter pub get
 flutter run
 ```
+
+Aplikasi terhubung ke project Firebase kelompok `smartroom-f75e4` lewat
+`lib/firebase_options.dart` dan `android/app/google-services.json`. Bila inisialisasi
+Firebase gagal, aplikasi menampilkan layar "Firebase belum siap" beserta petunjuknya.
 
 ## Menjalankan Test
 
@@ -81,23 +87,30 @@ flutter test
 
 ```
 lib/
-  main.dart          MultiProvider di atas MaterialApp
+  main.dart          inisialisasi Firebase, MultiProvider di atas MaterialApp
+  auth_gate.dart     StreamBuilder status login: Login atau aplikasi utama
+  firebase_options.dart  hasil `flutterfire configure`
   data/              data contoh (3 ruangan, 6 perangkat)
   models/            Perangkat, AturanOtomasi, LogKejadian, CuacaLuar
-  state/             ChangeNotifier: Perangkat, Otomasi, Log, Settings, Monitor
+  state/             ChangeNotifier: Perangkat, Otomasi, Log, Settings, Monitor, Auth
   services/          OtomasiService, SimulatorSensor; CuacaService dan LaporanService
-                     (REST API, Tahap 3); Firebase di Tahap 4
-  storage/           AppDatabase + DAO SQLite (termasuk cache suhu luar), PreferensiStorage
+                     (REST API, Tahap 3); AuthService, SinkronService, NotifikasiService
+                     (Firebase, Tahap 4)
+  storage/           AppDatabase + DAO SQLite (cache suhu luar, status sinkron), PreferensiStorage
   pages/             halaman UI
   widgets/           widget yang dipakai ulang
-  utils/             tema, format suhu dan waktu, pembuat id, versi
+  utils/             tema, format suhu dan waktu, pembuat id, versi, kunci navigasi
 test/
-  helpers/           sumber suhu palsu, database dan preferensi uji, server API palsu
-  unit/              test model, otomasi, state, SQLite, preferensi, REST API, dan cache
-  widget/            test navigasi, layar kecil, halaman Suhu Luar, dan kirim laporan
+  helpers/           sumber suhu palsu, database dan preferensi uji, server API palsu,
+                     layanan akun palsu
+  unit/              test model, otomasi, state, SQLite, preferensi, REST API, cache,
+                     akun, dan sinkronisasi Firestore
+  widget/            test navigasi, layar kecil, Suhu Luar, kirim laporan, login, Data Cloud
 docs/
   PROPOSAL.md        user story, wireframe, arsitektur, struktur data
   TAHAPAN.md         rencana 5 tahap dan alur kerja Git
+  FIREBASE.md        langkah menyiapkan Firebase, uji Security Rules dan FCM
+firestore.rules      Security Rules Firestore
 ```
 
 ## REST API (Tahap 3)
@@ -124,6 +137,23 @@ Keduanya gratis dan tanpa API key, jadi tidak ada kredensial di repository.
   membalas 201, log ditandai terkirim (kolom `terkirim`) sehingga tidak dikirim dua kali.
 - Skema database naik ke versi 2 lewat daftar `AppDatabase.migrasi`; data versi 1 tetap ada.
 - Test memakai `MockClient` (server palsu), jadi `flutter test` tidak membutuhkan internet.
+
+## Firebase (Tahap 4)
+
+| Fitur | Cara kerja |
+|-------|-----------|
+| Login | Firebase Authentication email dan kata sandi. `AuthGate` memakai `StreamBuilder` pada status login: belum masuk ke halaman Login/Daftar, sudah masuk ke aplikasi utama, keluar kembali ke Login. |
+| Firestore per pengguna | Data disimpan di `users/{uid}/perangkat`, `users/{uid}/aturan`, dan `users/{uid}/log`. |
+| Realtime | `SinkronService` mendengarkan `snapshots()` ketiga koleksi. Perubahan dari HP lain atau dari Firebase Console langsung masuk ke SQLite dan tampilan. Halaman **Data Cloud** memakai `StreamBuilder` langsung pada koleksi log. |
+| Offline-first | Aplikasi tetap membaca dan menulis SQLite. Baris `sinkron = 0` dikirim ke Firestore setiap menit dan lewat tombol **Sinkronkan sekarang**. Penghapusan dicatat di tabel `hapus_tertunda` (skema versi 3). Perubahan lokal yang belum terkirim tidak ditimpa data cloud. |
+| Akun bergantian | Saat keluar, data dikirim dulu lalu dihapus dari HP. Saat masuk, data akun dimuat dari cloud. Data akun A tidak pernah terkirim ke akun B. |
+| Security Rules | [firestore.rules](firestore.rules): hanya pemilik `uid` yang boleh membaca/menulis, kunci dan tipe setiap dokumen divalidasi, set point 16–35 °C, selain itu ditolak. |
+| Notifikasi FCM | Token HP disimpan di `users/{uid}.fcmToken`. Foreground: SnackBar dengan tombol "Lihat log". Background dan terminated: notifikasi Android; saat diketuk membuka Log suhu tinggi. |
+
+Konfigurasi hasil FlutterFire (`lib/firebase_options.dart`,
+`android/app/google-services.json`) boleh di-commit; keamanan data dijaga oleh Security
+Rules, bukan oleh kerahasiaan berkas itu. Langkah lengkap dan skenario uji ada di
+[docs/FIREBASE.md](docs/FIREBASE.md).
 
 ## Struktur Data
 

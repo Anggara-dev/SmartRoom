@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "920432474522",
+    "project_id": "smartroom-f75e4",
+    "storage_bucket": "smartroom-f75e4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:920432474522:android:9c1ca10e441604842d2223",
+        "android_client_info": {
+          "package_name": "id.ac.ith.smart_room"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBhzM8lKJ2_K0HQJfSXx5PVky7Ghq2rhAU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

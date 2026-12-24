@@ -75,6 +75,31 @@ class LogKejadian {
         'pesan': pesan,
       };
 
+  /// Isi dokumen Firestore `users/{uid}/log/{id}` (Tahap 4).
+  Map<String, Object?> toFirestore() => {
+        'waktu': waktu.millisecondsSinceEpoch,
+        'lokasi': lokasi,
+        'jenis': jenis.name,
+        'suhu': suhu,
+        'setPoint': setPoint,
+        'pesan': pesan,
+        'terkirim': terkirim,
+      };
+
+  /// Kebalikan [toFirestore]: [id] diambil dari nama dokumen.
+  factory LogKejadian.fromFirestore(String id, Map<String, dynamic> data) =>
+      LogKejadian(
+        id: id,
+        waktu:
+            DateTime.fromMillisecondsSinceEpoch((data['waktu'] as num).toInt()),
+        lokasi: data['lokasi'] as String,
+        jenis: JenisLog.values.byName(data['jenis'] as String),
+        suhu: (data['suhu'] as num).toDouble(),
+        setPoint: (data['setPoint'] as num).toDouble(),
+        pesan: data['pesan'] as String,
+        terkirim: data['terkirim'] == true,
+      );
+
   Map<String, Object?> toMap() => {
         'id': id,
         'waktu': waktu.millisecondsSinceEpoch,

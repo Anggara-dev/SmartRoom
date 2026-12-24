@@ -176,6 +176,21 @@ class PerangkatState extends ChangeNotifier {
     await _penyimpanan?.ubahBanyak(berubah);
   }
 
+  /// Membaca ulang seluruh perangkat dari SQLite (Tahap 4).
+  ///
+  /// Kegunaan: dipanggil SinkronService setelah data dari Firestore
+  /// (misalnya diubah dari HP lain) ditulis ke SQLite.
+  Future<void> muatUlang() async {
+    final penyimpanan = _penyimpanan;
+    if (penyimpanan == null) return;
+    final data = await penyimpanan.semua();
+    _items
+      ..clear()
+      ..addAll(data);
+    _resetFilterBilaKosong();
+    notifyListeners();
+  }
+
   /// Kembali ke "Semua" bila lokasi yang difilter tidak lagi dipakai,
   /// agar daftar tidak kosong tanpa chip terpilih.
   void _resetFilterBilaKosong() {

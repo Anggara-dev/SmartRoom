@@ -101,6 +101,32 @@ class Perangkat {
             DateTime.fromMillisecondsSinceEpoch(map['diperbarui'] as int),
       );
 
+  /// Isi dokumen Firestore `users/{uid}/perangkat/{id}` (Tahap 4).
+  ///
+  /// Berbeda dengan [toMap], Firestore punya tipe bool, jadi [aktif]
+  /// disimpan sebagai true/false. Id menjadi nama dokumen, bukan isi.
+  Map<String, Object?> toFirestore() => {
+        'nama': nama,
+        'lokasi': lokasi,
+        'jenis': jenis.name,
+        'nilaiTerakhir': nilaiTerakhir,
+        'aktif': aktif,
+        'diperbarui': diperbarui.millisecondsSinceEpoch,
+      };
+
+  /// Kebalikan [toFirestore]: [id] diambil dari nama dokumen.
+  factory Perangkat.fromFirestore(String id, Map<String, dynamic> data) =>
+      Perangkat(
+        id: id,
+        nama: data['nama'] as String,
+        lokasi: data['lokasi'] as String,
+        jenis: JenisPerangkat.values.byName(data['jenis'] as String),
+        nilaiTerakhir: (data['nilaiTerakhir'] as num).toDouble(),
+        aktif: data['aktif'] as bool,
+        diperbarui: DateTime.fromMillisecondsSinceEpoch(
+            (data['diperbarui'] as num).toInt()),
+      );
+
   /// Dua perangkat sama bila seluruh isinya sama. Dipakai oleh
   /// context.select agar halaman detail hanya dibangun ulang saat
   /// perangkat tersebut benar-benar berubah.

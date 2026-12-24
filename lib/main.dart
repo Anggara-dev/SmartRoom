@@ -1,11 +1,20 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'auth_gate.dart';
 import 'data/contoh_data.dart';
+import 'firebase_options.dart';
 import 'pages/main_shell.dart';
+import 'services/auth_service.dart';
 import 'services/cuaca_service.dart';
 import 'services/laporan_service.dart';
+import 'services/notifikasi_service.dart';
 import 'services/simulator_sensor.dart';
+import 'services/sinkron_service.dart';
+import 'state/auth_state.dart';
 import 'state/log_state.dart';
 import 'state/monitor_state.dart';
 import 'state/otomasi_state.dart';
@@ -14,6 +23,18 @@ import 'state/settings_state.dart';
 import 'storage/app_database.dart';
 import 'storage/preferensi_storage.dart';
 import 'utils/app_theme.dart';
+import 'utils/navigasi.dart';
+
+/// Handler pesan FCM saat aplikasi di background atau sudah ditutup.
+///
+/// Harus fungsi top-level dengan anotasi vm:entry-point karena dijalankan
+/// Android di isolate terpisah. Notifikasinya sendiri ditampilkan Android
+/// di status bar; handler ini cukup menyiapkan Firebase dan mencatat log.
+@pragma('vm:entry-point')
+Future<void> pesanLatarBelakang(RemoteMessage pesan) async {
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  debugPrint('FCM latar belakang: ${pesan.notification?.title}');
+}
 
 /// Membuka penyimpanan lokal dulu, lalu menjalankan aplikasi.
 ///
@@ -26,10 +47,25 @@ Future<void> main() async {
   // shared_preferences) dipakai sebelum runApp.
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Tahap 4: Firebase disiapkan sebelum apa pun. Bila belum dikonfigurasi
+  // (flutterfire configure belum dijalankan), tampilkan petunjuknya.
+  try {
+    await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform);
+  } catch (e) {
+    runApp(FirebaseBelumSiap(galat: e));
+    return;
+  }
+  FirebaseMessaging.onBackgroundMessage(pesanLatarBelakang);
+
   // Membuka smart_room.db; pada pemasangan pertama file, tabel, dan data
   // contoh dibuat di sini.
   final database = await AppDatabase.buka();
-  final settings = await SettingsState.muat(PreferensiStorage());
+  final preferensi = PreferensiStorage();
+  final settings = await SettingsState.muat(preferensi);
+  final perangkat = await PerangkatState.muat(database.perangkat);
+  final otomasi = await OtomasiState.muat(database.aturan);
+  final log = await LogState.muat(database.log);
 
   // Setiap state dikirim dalam keadaan sudah terisi data dari perangkat.
   // Di aplikasi sungguhan simulasi sensor langsung berjalan agar dasbor
@@ -37,13 +73,63 @@ Future<void> main() async {
   runApp(SmartRoomApp(
     simulasiOtomatis: true,
     settings: settings,
-    perangkat: await PerangkatState.muat(database.perangkat),
-    otomasi: await OtomasiState.muat(database.aturan),
-    log: await LogState.muat(database.log),
+    perangkat: perangkat,
+    otomasi: otomasi,
+    log: log,
     // REST API (Tahap 3): hasil GET suhu luar disimpan ke cache SQLite.
     cuacaService: CuacaService(cache: database.cacheCuaca),
     laporanService: LaporanService(),
+    // Firebase (Tahap 4): login, sinkron Firestore per akun, dan FCM.
+    authService: FirebaseAuthService(),
+    sinkronService: SinkronService(
+      firestore: FirebaseFirestore.instance,
+      database: database,
+      preferensi: preferensi,
+      perangkat: perangkat,
+      otomasi: otomasi,
+      log: log,
+    ),
+    notifikasiService: NotifikasiService(),
   ));
+}
+
+/// Layar petunjuk bila Firebase belum dikonfigurasi.
+class FirebaseBelumSiap extends StatelessWidget {
+  const FirebaseBelumSiap({super.key, required this.galat});
+
+  final Object galat;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.terang(),
+      home: Scaffold(
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.cloud_off, size: 64),
+                const SizedBox(height: 12),
+                const Text('Firebase belum siap',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                const Text(
+                  'Jalankan "flutterfire configure" di folder proyek, lalu '
+                  'jalankan ulang aplikasi. Langkahnya ada di docs/FIREBASE.md.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text('$galat', textAlign: TextAlign.center),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Akar aplikasi: seluruh state Provider dipasang di atas MaterialApp.
@@ -59,6 +145,9 @@ class SmartRoomApp extends StatelessWidget {
     this.log,
     this.cuacaService,
     this.laporanService,
+    this.authService,
+    this.sinkronService,
+    this.notifikasiService,
   });
 
   /// True: simulasi langsung berjalan. Bawaan false agar widget test
@@ -85,6 +174,12 @@ class SmartRoomApp extends StatelessWidget {
   /// "Kirim laporan" disembunyikan, sehingga test tidak memanggil internet.
   final CuacaService? cuacaService;
   final LaporanService? laporanService;
+
+  /// Firebase (Tahap 4). Bila [authService] null (widget test lama),
+  /// aplikasi langsung membuka MainShell tanpa login.
+  final AuthService? authService;
+  final SinkronService? sinkronService;
+  final NotifikasiService? notifikasiService;
 
   @override
   Widget build(BuildContext context) {
@@ -124,6 +219,14 @@ class SmartRoomApp extends StatelessWidget {
           Provider<CuacaService>.value(value: cuacaService!),
         if (laporanService != null)
           Provider<LaporanService>.value(value: laporanService!),
+        if (authService != null) ...[
+          Provider<AuthService>.value(value: authService!),
+          ChangeNotifierProvider(create: (_) => AuthState(authService!)),
+        ],
+        if (sinkronService != null)
+          ChangeNotifierProvider<SinkronService>.value(value: sinkronService!),
+        if (notifikasiService != null)
+          Provider<NotifikasiService>.value(value: notifikasiService!),
       ],
       // Selector: MaterialApp hanya dibangun ulang saat mode tema berubah.
       child: Selector<SettingsState, ThemeMode>(
@@ -134,7 +237,10 @@ class SmartRoomApp extends StatelessWidget {
           theme: AppTheme.terang(),
           darkTheme: AppTheme.gelap(),
           themeMode: themeMode,
-          home: const MainShell(),
+          // Kunci global dipakai handler notifikasi FCM (Tahap 4).
+          navigatorKey: kunciNavigator,
+          scaffoldMessengerKey: kunciMessenger,
+          home: authService == null ? const MainShell() : const AuthGate(),
         ),
       ),
     );

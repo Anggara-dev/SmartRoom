@@ -101,6 +101,8 @@ class _AturanFormPageState extends State<AturanFormPage> {
             TextFormField(
               key: const Key('field_lokasi_aturan'),
               controller: _lokasi,
+              // Batas panjang juga diperiksa Security Rules Firestore.
+              maxLength: 40,
               decoration: const InputDecoration(
                   labelText: 'Lokasi (ruangan)', border: OutlineInputBorder()),
               validator: (v) => (v == null || v.trim().isEmpty)

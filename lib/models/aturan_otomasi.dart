@@ -70,6 +70,24 @@ class AturanOtomasi {
         histeresis: (map['histeresis'] as num).toDouble(),
       );
 
+  /// Isi dokumen Firestore `users/{uid}/aturan/{id}` (Tahap 4).
+  Map<String, Object?> toFirestore() => {
+        'lokasi': lokasi,
+        'setPoint': setPoint,
+        'aktif': aktif,
+        'histeresis': histeresis,
+      };
+
+  /// Kebalikan [toFirestore]: [id] diambil dari nama dokumen.
+  factory AturanOtomasi.fromFirestore(String id, Map<String, dynamic> data) =>
+      AturanOtomasi(
+        id: id,
+        lokasi: data['lokasi'] as String,
+        setPoint: (data['setPoint'] as num).toDouble(),
+        aktif: data['aktif'] as bool,
+        histeresis: (data['histeresis'] as num).toDouble(),
+      );
+
   @override
   bool operator ==(Object other) =>
       other is AturanOtomasi &&

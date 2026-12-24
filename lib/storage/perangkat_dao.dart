@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../models/perangkat.dart';
+import 'sinkron_dao.dart';
 
 /// Operasi CRUD tabel `perangkat` dengan parameterized query.
 ///
@@ -74,5 +75,7 @@ class PerangkatDao {
   Future<void> hapus(String id) async {
     // Wajib memakai where; tanpa where seluruh isi tabel akan terhapus.
     await _db.delete(tabel, where: 'id = ?', whereArgs: [id]);
+    // Tahap 4: dokumen Firestore-nya ikut dihapus saat sinkron berikutnya.
+    await SinkronDao(_db).catatHapus('perangkat', id);
   }
 }

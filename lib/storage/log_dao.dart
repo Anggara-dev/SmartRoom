@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../models/log_kejadian.dart';
+import 'sinkron_dao.dart';
 
 /// Operasi tabel `log_kejadian` dengan parameterized query.
 ///
@@ -59,5 +60,7 @@ class LogDao {
   /// Delete: mengosongkan riwayat (tombol "Hapus semua log").
   Future<void> hapusSemua() async {
     await _db.delete(tabel);
+    // Tahap 4: seluruh log di Firestore ikut dihapus saat sinkron.
+    await SinkronDao(_db).catatHapus('log', SinkronDao.semuaDokumen);
   }
 }

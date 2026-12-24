@@ -135,9 +135,15 @@ CREATE TABLE cache_cuaca (
   diambil INTEGER NOT NULL
 );
 ALTER TABLE log_kejadian ADD COLUMN terkirim INTEGER NOT NULL DEFAULT 0;
+-- Tahap 4 (skema versi 3): dokumen Firestore yang harus dihapus saat online;
+-- id '*' berarti seluruh koleksi (tombol "Hapus semua log")
+CREATE TABLE hapus_tertunda (
+  koleksi TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY (koleksi, id)
+);
 ```
 
-Kolom `sinkron` = 0 menandai baris yang belum terkirim ke Firestore (offline-first).
+Kolom `sinkron`: 0 = berubah dan belum terkirim ke Firestore, 2 = sedang dikirim,
+1 = sudah sama dengan dokumen di Firestore (offline-first).
 
 ### 6.3 shared_preferences
 
@@ -145,7 +151,10 @@ Kolom `sinkron` = 0 menandai baris yang belum terkirim ke Firestore (offline-fir
 |-------|------|----------|
 | `mode_gelap` | bool | tema terang atau gelap |
 | `interval_simulasi` | int | jarak pembacaan sensor (3, 5, atau 10 detik) |
-| `notifikasi_aktif` | bool | Tahap 4: izinkan notifikasi suhu tinggi |
+| `uid_data_lokal` | String | Tahap 4: akun pemilik data SQLite di HP ini |
+
+Izin notifikasi memakai izin bawaan Android 13+ (diminta saat pertama masuk), sehingga
+kunci `notifikasi_aktif` pada rancangan awal tidak diperlukan.
 
 ### 6.4 Firestore (Tahap 4)
 
@@ -153,11 +162,15 @@ Kolom `sinkron` = 0 menandai baris yang belum terkirim ke Firestore (offline-fir
 users/{uid}                    { email, fcmToken, diperbarui }
 users/{uid}/perangkat/{id}     { nama, lokasi, jenis, nilaiTerakhir, aktif, diperbarui }
 users/{uid}/aturan/{id}        { lokasi, setPoint, aktif, histeresis }
-users/{uid}/log/{id}           { waktu, lokasi, jenis, suhu, setPoint, pesan }
+users/{uid}/log/{id}           { waktu, lokasi, jenis, suhu, setPoint, pesan, terkirim }
 ```
 
-Security Rules: pengguna hanya boleh membaca dan menulis dokumen di bawah
-`users/{uid}` miliknya sendiri (`request.auth.uid == uid`).
+`waktu` dan `diperbarui` disimpan sebagai milidetik (int), `aktif` dan `terkirim` sebagai
+bool. Id dokumen sama dengan id baris SQLite.
+
+Security Rules ([firestore.rules](../firestore.rules)): pengguna hanya boleh membaca dan
+menulis dokumen di bawah `users/{uid}` miliknya sendiri (`request.auth.uid == uid`); kunci
+dan tipe setiap dokumen divalidasi, dan path lain ditolak.
 
 ## 7. API
 

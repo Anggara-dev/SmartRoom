@@ -83,6 +83,20 @@ class OtomasiState extends ChangeNotifier {
     await _penyimpanan?.hapus(id);
   }
 
+  /// Membaca ulang seluruh aturan dari SQLite (Tahap 4).
+  ///
+  /// Kegunaan: set point yang diubah dari HP lain atau dari Firebase
+  /// Console langsung terpakai oleh otomasi di HP ini.
+  Future<void> muatUlang() async {
+    final penyimpanan = _penyimpanan;
+    if (penyimpanan == null) return;
+    final data = await penyimpanan.semua();
+    _items
+      ..clear()
+      ..addAll(data);
+    notifyListeners();
+  }
+
   /// Dipanggil saat slider set point digeser; penyimpanannya ditangani
   /// oleh [ubah].
   Future<void> setSetPoint(String id, double nilai) async {

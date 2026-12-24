@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../services/sinkron_service.dart';
+import '../state/auth_state.dart';
 import '../state/monitor_state.dart';
 import '../utils/app_info.dart';
 import 'aturan_form_page.dart';
+import 'cloud_page.dart';
 import 'dasbor_page.dart';
 import 'log_page.dart';
 import 'otomasi_page.dart';
@@ -35,6 +38,55 @@ class _MainShellState extends State<MainShell> {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => halaman));
   }
 
+  /// Keluar akun (Tahap 4): data dikirim ke cloud dulu, lalu dihapus dari
+  /// HP agar akun berikutnya di HP ini tidak melihatnya.
+  Future<void> _keluar() async {
+    final sinkron = context.read<SinkronService?>();
+    final auth = context.read<AuthState>();
+    await sinkron?.perbaruiJumlahTertunda();
+    final sisa = sinkron?.jumlahTertunda ?? 0;
+    if (!mounted) return;
+    final ya = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Keluar akun?'),
+        content: Text(sisa == 0
+            ? 'Data akun sudah tersimpan di cloud dan dimuat lagi saat '
+                'masuk berikutnya.'
+            : 'Ada $sisa perubahan yang belum tersimpan di cloud. Aplikasi '
+                'mencoba mengirimnya dulu; bila HP offline, perubahan itu '
+                'hilang dari HP ini.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Batal')),
+          FilledButton(
+              key: const Key('konfirmasi_keluar'),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Keluar')),
+        ],
+      ),
+    );
+    if (ya != true || !mounted) return;
+    if (sinkron != null) {
+      final navigator = Navigator.of(context);
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const AlertDialog(
+          content: Row(children: [
+            CircularProgressIndicator(),
+            SizedBox(width: 16),
+            Expanded(child: Text('Menyimpan data ke cloud...')),
+          ]),
+        ),
+      );
+      await sinkron.akhiri();
+      navigator.pop();
+    }
+    await auth.keluar();
+  }
+
   /// Tombol tambah hanya muncul di tab yang membutuhkannya.
   Widget? _tombolTambah() {
     return switch (_indeks) {
@@ -61,7 +113,7 @@ class _MainShellState extends State<MainShell> {
         title: Text(_judul[_indeks]),
         actions: const [_TombolSimulasi()],
       ),
-      drawer: _MenuDrawer(onBuka: _buka),
+      drawer: _MenuDrawer(onBuka: _buka, onKeluar: _keluar),
       body: IndexedStack(
         index: _indeks,
         children: const [
@@ -114,13 +166,17 @@ class _TombolSimulasi extends StatelessWidget {
 
 /// Drawer untuk menu yang jarang dibuka.
 class _MenuDrawer extends StatelessWidget {
-  const _MenuDrawer({required this.onBuka});
+  const _MenuDrawer({required this.onBuka, required this.onKeluar});
 
   final void Function(Widget halaman) onBuka;
+  final VoidCallback onKeluar;
 
   @override
   Widget build(BuildContext context) {
     final skema = Theme.of(context).colorScheme;
+    // Tahap 4: menu akun hanya ada bila Firebase dipasang.
+    final auth = context.read<AuthState?>();
+    final sinkron = context.read<SinkronService?>();
 
     void tutupLaluBuka(Widget halaman) {
       Navigator.of(context).pop(); // tutup drawer dulu
@@ -142,7 +198,10 @@ class _MenuDrawer extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text('SmartRoom',
                     style: Theme.of(context).textTheme.titleLarge),
-                const Text('Monitoring dan otomasi ruangan'),
+                Text(auth?.pengguna?.email ?? 'Monitoring dan otomasi ruangan',
+                    key: const Key('email_drawer'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
               ],
             ),
           ),
@@ -152,6 +211,13 @@ class _MenuDrawer extends StatelessWidget {
             title: const Text('Suhu Luar Ruangan'),
             onTap: () => tutupLaluBuka(const SuhuLuarPage()),
           ),
+          if (sinkron != null)
+            ListTile(
+              key: const Key('menu_cloud'),
+              leading: const Icon(Icons.cloud_sync_outlined),
+              title: const Text('Data Cloud'),
+              onTap: () => tutupLaluBuka(const CloudPage()),
+            ),
           ListTile(
             key: const Key('menu_pengaturan'),
             leading: const Icon(Icons.settings_outlined),
@@ -175,6 +241,16 @@ class _MenuDrawer extends StatelessWidget {
               );
             },
           ),
+          if (auth != null)
+            ListTile(
+              key: const Key('menu_keluar'),
+              leading: const Icon(Icons.logout),
+              title: const Text('Keluar'),
+              onTap: () {
+                Navigator.of(context).pop(); // tutup drawer dulu
+                onKeluar();
+              },
+            ),
         ],
       ),
     );

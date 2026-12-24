@@ -64,7 +64,7 @@ void main() {
   });
 
   // Meniru HP yang sudah memasang versi Tahap 2 lalu memperbarui aplikasi.
-  test('migrasi versi 1 ke 2 mempertahankan log lama', () async {
+  test('migrasi dari versi 1 mempertahankan log lama', () async {
     final dir = await Directory.systemTemp.createTemp('smart_room_');
     final lokasi = p.join(dir.path, 'v1.db');
 
@@ -89,7 +89,7 @@ void main() {
     await v1.close();
 
     final v2 = await bukaDatabaseUji(path: lokasi);
-    expect(await v2.db.getVersion(), 2);
+    expect(await v2.db.getVersion(), AppDatabase.versi);
     final log = await v2.log.semua();
     expect(log.single.pesan, 'Log dari versi 1');
     expect(log.single.terkirim, isFalse);
