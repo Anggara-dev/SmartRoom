@@ -49,16 +49,19 @@ void main() {
 
   group('AppDatabase', () {
     // sqlite_master adalah tabel bawaan SQLite yang berisi daftar tabel.
-    test('skema versi 1 membuat tabel perangkat, aturan, dan log', () async {
+    test('skema versi 2 membuat tabel perangkat, aturan, log, dan cache',
+        () async {
       final baris = await database.db.rawQuery(
         'SELECT name FROM sqlite_master WHERE type = ? ORDER BY name',
         ['table'],
       );
       final tabel = baris.map((b) => b['name']).toList();
 
-      expect(AppDatabase.versi, 1);
-      expect(tabel,
-          containsAll(['perangkat', 'aturan_otomasi', 'log_kejadian']));
+      expect(AppDatabase.versi, 2);
+      expect(
+          tabel,
+          containsAll(
+              ['perangkat', 'aturan_otomasi', 'log_kejadian', 'cache_cuaca']));
     });
 
     // Memakai file sungguhan agar database bisa ditutup lalu dibuka lagi,

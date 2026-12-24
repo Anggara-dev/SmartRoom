@@ -7,7 +7,7 @@ dan di-push oleh anggota penanggung jawab (PJ) dari akun GitHub-nya sendiri.
 |-------|-----|-----------|--------|--------|
 | 1 | Fondasi: struktur folder, model, 5 ChangeNotifier, simulator sensor dan logika otomasi, navigasi BottomNavigationBar + Drawer, 10 halaman, proposal | P6, P7 | 1 | ✅ |
 | 2 | Data lokal: SQLite (perangkat, aturan_otomasi, log_kejadian) + CRUD parameterized, shared_preferences (mode gelap, interval simulasi), data tetap ada setelah aplikasi ditutup | P9 | 1 | ✅ |
-| 3 | REST API: `CuacaService` GET Open-Meteo + POST laporan ke JSONPlaceholder, model `fromJson`/`toJson`, FutureBuilder (loading, error, kosong, timeout), cache SQLite suhu luar | P8, P9 | 1 | ⏳ |
+| 3 | REST API: `CuacaService` GET Open-Meteo + `LaporanService` POST laporan ke JSONPlaceholder, model `fromJson`/`toJson`, FutureBuilder (loading, error, kosong, timeout), cache SQLite suhu luar | P8, P9 | 1 | ✅ |
 | 4 | Firebase: Auth + AuthGate, Firestore per pengguna secara realtime (StreamBuilder), sinkronisasi offline-first, Security Rules, FCM notifikasi suhu tinggi | P10 | 2 | ⏳ |
 | 5 | Kualitas dan rilis: integration test, temuan DevTools, ikon, splash, versi 1.0.0, keystore dan signing, APK/AAB release, README final, tag `v1.0.0`, laporan | P11, P12 | 2 | ⏳ |
 
@@ -34,11 +34,18 @@ Feature freeze setelah Tahap 4; Tahap 5 hanya perbaikan bug, pengujian, dan rili
 - Test: 15 test baru (SQLite, preferensi, state yang tersimpan), memakai `sqflite_common_ffi`
   (dikunci 2.3.7+1 di Windows). Total 31 unit test, 4 widget test.
 
-### Tahap 3: REST API
-- `lib/models/cuaca_luar.dart` (`fromJson`, `toJson`) dan `lib/services/cuaca_service.dart`.
-- Halaman Suhu Luar: FutureBuilder dengan loading, error + tombol coba lagi, kosong, timeout.
-- Tombol "Kirim laporan" (POST) pada log suhu tinggi.
-- Cache suhu luar terakhir di SQLite agar tetap tampil saat offline.
+### Tahap 3: REST API (selesai)
+- `lib/models/cuaca_luar.dart` (`fromJson`, `toJson`) dan `lib/services/cuaca_service.dart`
+  (GET Open-Meteo, batas waktu 10 detik, `ApiException` untuk timeout/offline/server/format).
+- `lib/services/laporan_service.dart`: POST `LogKejadian.toJson()` ke JSONPlaceholder,
+  menunggu `201 Created` beserta `id`.
+- Halaman Suhu Luar: FutureBuilder dengan loading, error + tombol coba lagi, kosong, timeout,
+  tarik untuk memuat ulang, dan perbandingan suhu ruangan dengan suhu luar.
+- Tombol "Kirim laporan" (POST) pada log suhu tinggi; log yang terkirim ditandai.
+- Skema versi 2: tabel `cache_cuaca` (respons terakhir, tampil saat offline) dan kolom
+  `log_kejadian.terkirim`.
+- Test: 23 test baru (REST API dengan server palsu `MockClient`, cache, migrasi versi 1 ke 2,
+  halaman Suhu Luar, kirim laporan). Total 46 unit test, 12 widget test.
 
 ### Tahap 4: Firebase
 - Membuat project Firebase dan menjalankan `flutterfire configure` (perlu akun Google PJ).

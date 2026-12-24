@@ -32,6 +32,7 @@ class LogKejadian {
     required this.suhu,
     required this.setPoint,
     required this.pesan,
+    this.terkirim = false,
   });
 
   final String id;
@@ -48,6 +49,32 @@ class LogKejadian {
   /// Kalimat yang ditampilkan di daftar log.
   final String pesan;
 
+  /// True bila laporan kejadian ini sudah diterima server (POST, Tahap 3).
+  final bool terkirim;
+
+  /// Salinan log yang ditandai sudah dilaporkan.
+  LogKejadian sudahTerkirim() => LogKejadian(
+        id: id,
+        waktu: waktu,
+        lokasi: lokasi,
+        jenis: jenis,
+        suhu: suhu,
+        setPoint: setPoint,
+        pesan: pesan,
+        terkirim: true,
+      );
+
+  /// Isi body JSON saat laporan dikirim ke server (POST `/posts`).
+  Map<String, dynamic> toJson() => {
+        'idLog': id,
+        'waktu': waktu.toIso8601String(),
+        'lokasi': lokasi,
+        'jenis': jenis.name,
+        'suhu': suhu,
+        'setPoint': setPoint,
+        'pesan': pesan,
+      };
+
   Map<String, Object?> toMap() => {
         'id': id,
         'waktu': waktu.millisecondsSinceEpoch,
@@ -56,6 +83,7 @@ class LogKejadian {
         'suhu': suhu,
         'set_point': setPoint,
         'pesan': pesan,
+        'terkirim': terkirim ? 1 : 0,
       };
 
   factory LogKejadian.fromMap(Map<String, Object?> map) => LogKejadian(
@@ -66,6 +94,8 @@ class LogKejadian {
         suhu: (map['suhu'] as num).toDouble(),
         setPoint: (map['set_point'] as num).toDouble(),
         pesan: map['pesan'] as String,
+        // Baris dari skema versi 1 belum punya kolom ini.
+        terkirim: map['terkirim'] == 1,
       );
 
   @override
@@ -77,9 +107,10 @@ class LogKejadian {
       other.jenis == jenis &&
       other.suhu == suhu &&
       other.setPoint == setPoint &&
-      other.pesan == pesan;
+      other.pesan == pesan &&
+      other.terkirim == terkirim;
 
   @override
   int get hashCode =>
-      Object.hash(id, waktu, lokasi, jenis, suhu, setPoint, pesan);
+      Object.hash(id, waktu, lokasi, jenis, suhu, setPoint, pesan, terkirim);
 }

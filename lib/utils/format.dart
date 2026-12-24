@@ -17,6 +17,9 @@ String duaDigit(int n) => n.toString().padLeft(2, '0');
 String formatJam(DateTime d) =>
     '${duaDigit(d.hour)}:${duaDigit(d.minute)}:${duaDigit(d.second)}';
 
+/// Jam tanpa detik, misalnya 14:00 (prakiraan suhu per jam).
+String formatJamMenit(DateTime d) => '${duaDigit(d.hour)}:${duaDigit(d.minute)}';
+
 /// Tanggal singkat, misalnya 23 Des 2026.
 String formatTanggal(DateTime d) =>
     '${d.day} ${_bulan[d.month - 1]} ${d.year}';

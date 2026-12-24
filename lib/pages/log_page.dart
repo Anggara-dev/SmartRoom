@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/log_kejadian.dart';
+import '../services/api_exception.dart';
+import '../services/laporan_service.dart';
 import '../state/log_state.dart';
 import '../utils/format.dart';
 import '../widgets/keadaan_kosong.dart';
@@ -10,7 +12,8 @@ import 'dasbor_page.dart';
 /// Riwayat kejadian dengan filter per jenis.
 ///
 /// Kegunaan: fitur khusus Soal D "log kejadian saat suhu melampaui set
-/// point". Log terbaru selalu di atas.
+/// point". Log terbaru selalu di atas. Kejadian suhu tinggi dapat
+/// dilaporkan ke server dengan tombol "Kirim laporan" (POST, Tahap 3).
 class LogPage extends StatelessWidget {
   const LogPage({super.key});
 
@@ -107,6 +110,8 @@ class _DaftarLog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final daftar = context.watch<LogState>().tampil;
+    // Null bila LaporanService tidak dipasang (widget test tanpa API).
+    final laporan = context.read<LaporanService?>();
     if (daftar.isEmpty) {
       return const KeadaanKosong(
         ikon: Icons.history,
@@ -127,8 +132,71 @@ class _DaftarLog extends StatelessWidget {
               color: penting ? skema.error : skema.primary),
           title: Text(log.pesan),
           subtitle: Text('${log.lokasi} · ${formatTanggalJam(log.waktu)}'),
+          trailing: penting && laporan != null
+              ? _TombolLaporan(log: log, laporan: laporan)
+              : null,
         );
       },
+    );
+  }
+}
+
+/// Tombol "Kirim laporan" pada log suhu tinggi.
+///
+/// StatefulWidget karena status "sedang mengirim" hanya milik tombol ini
+/// (state lokal), sedangkan status terkirim disimpan di LogState/SQLite.
+class _TombolLaporan extends StatefulWidget {
+  const _TombolLaporan({required this.log, required this.laporan});
+
+  final LogKejadian log;
+  final LaporanService laporan;
+
+  @override
+  State<_TombolLaporan> createState() => _TombolLaporanState();
+}
+
+class _TombolLaporanState extends State<_TombolLaporan> {
+  bool _mengirim = false;
+
+  Future<void> _kirim() async {
+    // Diambil sebelum await karena context tidak boleh dipakai setelah
+    // jeda async tanpa pemeriksaan mounted.
+    final messenger = ScaffoldMessenger.of(context);
+    final logState = context.read<LogState>();
+    setState(() => _mengirim = true);
+    String pesan;
+    try {
+      final id = await widget.laporan.kirim(widget.log);
+      await logState.tandaiTerkirim(widget.log.id);
+      pesan = 'Laporan terkirim ke server (id $id).';
+    } on ApiException catch (e) {
+      pesan = '${e.pesan} Laporan belum terkirim.';
+    }
+    if (mounted) setState(() => _mengirim = false);
+    messenger.showSnackBar(SnackBar(content: Text(pesan)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.log.terkirim) {
+      return Tooltip(
+        message: 'Sudah dilaporkan',
+        child: Icon(Icons.cloud_done_outlined,
+            key: Key('terkirim_${widget.log.id}'),
+            color: Theme.of(context).colorScheme.outline),
+      );
+    }
+    if (_mengirim) {
+      return const SizedBox.square(
+        dimension: 24,
+        child: CircularProgressIndicator(strokeWidth: 2),
+      );
+    }
+    return IconButton(
+      key: Key('kirim_laporan_${widget.log.id}'),
+      tooltip: 'Kirim laporan',
+      icon: const Icon(Icons.send_outlined),
+      onPressed: _kirim,
     );
   }
 }

@@ -50,6 +50,12 @@ class LogDao {
     }
   }
 
+  /// Update: menandai log yang laporannya sudah diterima server.
+  Future<void> tandaiTerkirim(String id) async {
+    await _db.update(tabel, {'terkirim': 1},
+        where: 'id = ?', whereArgs: [id]);
+  }
+
   /// Delete: mengosongkan riwayat (tombol "Hapus semua log").
   Future<void> hapusSemua() async {
     await _db.delete(tabel);

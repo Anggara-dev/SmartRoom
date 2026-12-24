@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../data/contoh_data.dart';
 import 'aturan_dao.dart';
+import 'cache_cuaca_dao.dart';
 import 'log_dao.dart';
 import 'perangkat_dao.dart';
 
@@ -22,7 +23,8 @@ class AppDatabase {
   AppDatabase._(this.db)
       : perangkat = PerangkatDao(db),
         aturan = AturanDao(db),
-        log = LogDao(db);
+        log = LogDao(db),
+        cacheCuaca = CacheCuacaDao(db);
 
   /// Koneksi SQLite yang dipakai bersama oleh ketiga DAO.
   final Database db;
@@ -31,6 +33,9 @@ class AppDatabase {
   final PerangkatDao perangkat;
   final AturanDao aturan;
   final LogDao log;
+
+  /// Cache suhu luar dari Open-Meteo (Tahap 3).
+  final CacheCuacaDao cacheCuaca;
 
   /// Nama file database di folder data aplikasi pada perangkat.
   static const String namaFile = 'smart_room.db';
@@ -86,6 +91,21 @@ class AppDatabase {
       // Indeks mempercepat pengurutan log terbaru, karena log bertambah
       // terus selama simulasi berjalan.
       'CREATE INDEX idx_log_waktu ON log_kejadian (waktu)',
+    ],
+    // Versi 2 (Tahap 3): cache suhu luar dan status laporan kejadian.
+    [
+      // Hanya satu baris (CHECK id = 1) berisi respons Open-Meteo
+      // terakhir dalam bentuk teks JSON.
+      '''
+      CREATE TABLE cache_cuaca (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        data TEXT NOT NULL,
+        diambil INTEGER NOT NULL
+      )
+      ''',
+      // Log lama otomatis bernilai 0 (belum dilaporkan), datanya tetap.
+      'ALTER TABLE log_kejadian ADD COLUMN terkirim INTEGER NOT NULL '
+          'DEFAULT 0',
     ],
   ];
 

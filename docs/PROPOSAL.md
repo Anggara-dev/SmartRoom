@@ -105,8 +105,8 @@ pages (UI)  ──context.watch/select/read──►  state (ChangeNotifier)
 |-------|---------|
 | Perangkat | id, nama, lokasi, jenis (sensorSuhu/pendingin), nilaiTerakhir, aktif, diperbarui |
 | AturanOtomasi | id, lokasi, setPoint, aktif, histeresis |
-| LogKejadian | id, waktu, lokasi, jenis (suhuTinggi/suhuNormal/pendinginNyala/pendinginMati), suhu, setPoint, pesan |
-| CuacaLuar (Tahap 3) | suhu, kelembapan, waktu, latitude, longitude |
+| LogKejadian | id, waktu, lokasi, jenis (suhuTinggi/suhuNormal/pendinginNyala/pendinginMati), suhu, setPoint, pesan, terkirim (Tahap 3) |
+| CuacaLuar (Tahap 3) | waktu, suhu, kelembapan, perJam (daftar SuhuPerJam: waktu, suhu) |
 
 ### 6.2 SQLite (`smart_room.db`, Tahap 2)
 
@@ -128,11 +128,13 @@ CREATE TABLE log_kejadian (
   pesan TEXT NOT NULL, sinkron INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX idx_log_waktu ON log_kejadian (waktu);
--- Tahap 3: cache suhu luar terakhir agar tetap tampil saat offline
+-- Tahap 3 (skema versi 2): respons Open-Meteo terakhir (teks JSON) agar
+-- suhu luar tetap tampil saat offline, dan status laporan kejadian
 CREATE TABLE cache_cuaca (
-  id INTEGER PRIMARY KEY CHECK (id = 1), suhu REAL NOT NULL,
-  kelembapan REAL, waktu INTEGER NOT NULL
+  id INTEGER PRIMARY KEY CHECK (id = 1), data TEXT NOT NULL,
+  diambil INTEGER NOT NULL
 );
+ALTER TABLE log_kejadian ADD COLUMN terkirim INTEGER NOT NULL DEFAULT 0;
 ```
 
 Kolom `sinkron` = 0 menandai baris yang belum terkirim ke Firestore (offline-first).
@@ -161,5 +163,5 @@ Security Rules: pengguna hanya boleh membaca dan menulis dokumen di bawah
 
 | Metode | Endpoint | Kegunaan |
 |--------|----------|----------|
-| GET | `https://api.open-meteo.com/v1/forecast?latitude=-4.01&longitude=119.62&current=temperature_2m,relative_humidity_2m&timezone=auto` | suhu luar ruangan (koordinat Parepare, dapat diubah) |
+| GET | `https://api.open-meteo.com/v1/forecast?latitude=-4.01&longitude=119.62&current=temperature_2m,relative_humidity_2m&hourly=temperature_2m&forecast_days=1&timezone=auto` | suhu luar ruangan (koordinat Parepare, dapat diubah) |
 | POST | `https://jsonplaceholder.typicode.com/posts` | kirim laporan kejadian suhu tinggi (API simulasi untuk syarat operasi tulis, karena Open-Meteo hanya menyediakan GET) |

@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import 'data/contoh_data.dart';
 import 'pages/main_shell.dart';
+import 'services/cuaca_service.dart';
+import 'services/laporan_service.dart';
 import 'services/simulator_sensor.dart';
 import 'state/log_state.dart';
 import 'state/monitor_state.dart';
@@ -38,6 +40,9 @@ Future<void> main() async {
     perangkat: await PerangkatState.muat(database.perangkat),
     otomasi: await OtomasiState.muat(database.aturan),
     log: await LogState.muat(database.log),
+    // REST API (Tahap 3): hasil GET suhu luar disimpan ke cache SQLite.
+    cuacaService: CuacaService(cache: database.cacheCuaca),
+    laporanService: LaporanService(),
   ));
 }
 
@@ -52,6 +57,8 @@ class SmartRoomApp extends StatelessWidget {
     this.perangkat,
     this.otomasi,
     this.log,
+    this.cuacaService,
+    this.laporanService,
   });
 
   /// True: simulasi langsung berjalan. Bawaan false agar widget test
@@ -72,6 +79,12 @@ class SmartRoomApp extends StatelessWidget {
   final PerangkatState? perangkat;
   final OtomasiState? otomasi;
   final LogState? log;
+
+  /// Layanan REST API (Tahap 3). Bila null (widget test yang tidak
+  /// menguji API), halaman Suhu Luar menampilkan keterangan dan tombol
+  /// "Kirim laporan" disembunyikan, sehingga test tidak memanggil internet.
+  final CuacaService? cuacaService;
+  final LaporanService? laporanService;
 
   @override
   Widget build(BuildContext context) {
@@ -105,6 +118,12 @@ class SmartRoomApp extends StatelessWidget {
             return monitor;
           },
         ),
+        // Provider biasa (bukan ChangeNotifier) karena service tidak
+        // punya state yang perlu didengarkan.
+        if (cuacaService != null)
+          Provider<CuacaService>.value(value: cuacaService!),
+        if (laporanService != null)
+          Provider<LaporanService>.value(value: laporanService!),
       ],
       // Selector: MaterialApp hanya dibangun ulang saat mode tema berubah.
       child: Selector<SettingsState, ThemeMode>(

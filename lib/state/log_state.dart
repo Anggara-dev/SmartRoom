@@ -73,6 +73,16 @@ class LogState extends ChangeNotifier {
     await _penyimpanan?.tambah(log, batas: batasJumlah);
   }
 
+  /// Menandai log [id] sudah dilaporkan ke server (Tahap 3), sehingga
+  /// tombol "Kirim laporan" berganti menjadi tanda terkirim.
+  Future<void> tandaiTerkirim(String id) async {
+    final i = _items.indexWhere((l) => l.id == id);
+    if (i < 0 || _items[i].terkirim) return;
+    _items[i] = _items[i].sudahTerkirim();
+    notifyListeners();
+    await _penyimpanan?.tandaiTerkirim(id);
+  }
+
   /// Menghapus seluruh log (tombol "Hapus semua" di halaman Log).
   Future<void> hapusSemua() async {
     if (_items.isEmpty) return;

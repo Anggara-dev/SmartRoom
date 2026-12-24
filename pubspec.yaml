@@ -34,6 +34,8 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
+  # REST API: GET suhu luar dari Open-Meteo dan POST laporan kejadian.
+  http: ^1.7.0
   # State management: ChangeNotifier dan MultiProvider.
   provider: ^6.1.6
   # Menyusun lokasi file database (join folder dan nama file).
