@@ -83,6 +83,18 @@ flutter analyze
 flutter test
 ```
 
+`flutter test` menjalankan unit test dan widget test di laptop, tanpa internet dan tanpa
+project Firebase (memakai server API palsu, layanan akun palsu, dan Firestore palsu).
+
+Integration test alur utama (login, tambah perangkat, tambah aturan, log suhu tinggi,
+keluar) dijalankan di HP atau emulator Android yang tersambung:
+
+```
+flutter test integration_test/app_test.dart
+```
+
+Temuan Flutter DevTools dicatat di [docs/DEVTOOLS.md](docs/DEVTOOLS.md).
+
 ## Struktur Folder
 
 ```
@@ -106,10 +118,12 @@ test/
   unit/              test model, otomasi, state, SQLite, preferensi, REST API, cache,
                      akun, dan sinkronisasi Firestore
   widget/            test navigasi, layar kecil, Suhu Luar, kirim laporan, login, Data Cloud
+integration_test/    alur utama end-to-end di HP/emulator
 docs/
   PROPOSAL.md        user story, wireframe, arsitektur, struktur data
   TAHAPAN.md         rencana 5 tahap dan alur kerja Git
   FIREBASE.md        langkah menyiapkan Firebase, uji Security Rules dan FCM
+  DEVTOOLS.md        format pencatatan temuan Flutter DevTools
 firestore.rules      Security Rules Firestore
 ```
 
