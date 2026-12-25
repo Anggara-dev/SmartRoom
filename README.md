@@ -17,8 +17,6 @@ Aplikasi ini kami buat untuk Proyek Akhir Pemrograman Mobile, Soal D.
 Tahap 5 (testing dan rilis) dikerjakan bersama. Rinciannya ada di
 [docs/TAHAPAN.md](docs/TAHAPAN.md).
 
-> Pembagian tugas ini masih sementara, dicek lagi bersama kelompok sebelum dikumpulkan.
-
 ## Fitur
 
 - Dasbor yang menampilkan suhu setiap ruangan, set point, status AC, dan kejadian terbaru
