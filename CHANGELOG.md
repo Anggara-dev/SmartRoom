@@ -7,8 +7,8 @@ Rilis akhir Proyek Akhir Pemrograman Mobile – Soal D SmartRoom.
 ### Tahap 5: Kualitas dan rilis
 - Integration test alur utama di HP/emulator.
 - Ikon aplikasi, adaptive icon, dan splash screen (termasuk Android 12 dan mode gelap).
-- Tema warna merah marun `#6D0808`, marun gelap `#2D0000`, hijau sage `#757D6F`, dan
-  krem `#EEEAD7` untuk mode terang dan gelap.
+- Tema warna abu muda `#F2F2F2`, krem `#EAE4D5`, kelabu pasir `#B6B09F`, dan hitam
+  `#000000` untuk mode terang dan gelap.
 - Signing release dari `android/key.properties`, R8 untuk build release.
 - Panduan rilis dan format temuan DevTools.
 

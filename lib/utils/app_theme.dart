@@ -8,90 +8,100 @@ import 'package:flutter/material.dart';
 class AppTheme {
   AppTheme._();
 
-  /// Palet SmartRoom: merah marun, marun gelap, hijau sage, dan krem.
-  static const Color merahMarun = Color(0xFF6D0808);
-  static const Color marunGelap = Color(0xFF2D0000);
-  static const Color hijauSage = Color(0xFF757D6F);
-  static const Color krem = Color(0xFFEEEAD7);
+  /// Palet SmartRoom: abu muda, krem, kelabu pasir, dan hitam.
+  static const Color abuMuda = Color(0xFFF2F2F2);
+  static const Color krem = Color(0xFFEAE4D5);
+  static const Color kelabuPasir = Color(0xFFB6B09F);
+  static const Color hitam = Color(0xFF000000);
 
-  static ThemeData terang() => _buat(_skemaTerang());
+  static ThemeData terang() {
+    final skema = _skemaTerang();
+    return _buat(skema, latarBilah: hitam, teksBilah: abuMuda);
+  }
 
-  static ThemeData gelap() => _buat(_skemaGelap());
+  static ThemeData gelap() {
+    final skema = _skemaGelap();
+    return _buat(skema,
+        latarBilah: skema.surfaceContainerLow, teksBilah: abuMuda);
+  }
 
-  /// Latar krem, aksen merah marun, teks marun gelap. Warna turunan
-  /// (sage tua untuk teks sekunder) dipilih agar kontras teks minimal 4,5:1.
+  /// Latar abu muda, kartu krem, tombol hitam. Kelabu pasir terlalu terang
+  /// untuk teks, jadi teks sekunder memakai turunan yang lebih tua agar
+  /// kontrasnya minimal 4,5:1.
   static ColorScheme _skemaTerang() => ColorScheme.fromSeed(
-        seedColor: merahMarun,
-        dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+        seedColor: kelabuPasir,
+        dynamicSchemeVariant: DynamicSchemeVariant.neutral,
       ).copyWith(
-        primary: merahMarun,
-        onPrimary: krem,
-        primaryContainer: const Color(0xFFF1D5CF),
-        onPrimaryContainer: marunGelap,
-        secondary: hijauSage,
-        onSecondary: Colors.white,
-        secondaryContainer: const Color(0xFFD6DBCE),
-        onSecondaryContainer: const Color(0xFF2A3025),
-        tertiary: marunGelap,
-        onTertiary: krem,
-        surface: krem,
-        onSurface: marunGelap,
-        onSurfaceVariant: const Color(0xFF4E5348),
-        surfaceContainerLowest: const Color(0xFFFBF9F1),
-        surfaceContainerLow: const Color(0xFFF6F3E7),
-        surfaceContainer: const Color(0xFFE7E2CC),
-        surfaceContainerHigh: const Color(0xFFE1DBC3),
-        surfaceContainerHighest: const Color(0xFFDAD4BA),
-        outline: const Color(0xFF5F665A),
-        outlineVariant: const Color(0xFFCFCAB4),
-        inverseSurface: marunGelap,
-        onInverseSurface: krem,
-        inversePrimary: const Color(0xFFF2B8AE),
+        primary: hitam,
+        onPrimary: abuMuda,
+        primaryContainer: kelabuPasir,
+        onPrimaryContainer: hitam,
+        secondary: kelabuPasir,
+        onSecondary: hitam,
+        secondaryContainer: kelabuPasir,
+        onSecondaryContainer: hitam,
+        tertiary: const Color(0xFF625D4E),
+        onTertiary: abuMuda,
+        surface: abuMuda,
+        onSurface: hitam,
+        onSurfaceVariant: const Color(0xFF4A463C),
+        surfaceContainerLowest: Colors.white,
+        surfaceContainerLow: krem,
+        surfaceContainer: krem,
+        surfaceContainerHigh: const Color(0xFFE2DBC9),
+        surfaceContainerHighest: const Color(0xFFD9D2BE),
+        outline: const Color(0xFF625D4E),
+        outlineVariant: const Color(0xFFCFC9B8),
+        inverseSurface: hitam,
+        onInverseSurface: abuMuda,
+        inversePrimary: krem,
         surfaceTint: Colors.transparent,
       );
 
-  /// Latar marun gelap, teks krem. Merah marun terlalu gelap untuk tombol
-  /// di atas latar gelap, jadi warna utama memakai merah muda pucat.
+  /// Latar hitam, teks abu muda, tombol krem.
   static ColorScheme _skemaGelap() => ColorScheme.fromSeed(
-        seedColor: merahMarun,
+        seedColor: kelabuPasir,
         brightness: Brightness.dark,
-        dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+        dynamicSchemeVariant: DynamicSchemeVariant.neutral,
       ).copyWith(
-        primary: const Color(0xFFF2B8AE),
-        onPrimary: marunGelap,
-        primaryContainer: merahMarun,
+        primary: krem,
+        onPrimary: hitam,
+        primaryContainer: const Color(0xFF4A463C),
         onPrimaryContainer: krem,
-        secondary: const Color(0xFFBCC4B4),
-        onSecondary: const Color(0xFF2A3025),
-        secondaryContainer: const Color(0xFF5B6356),
-        onSecondaryContainer: krem,
-        tertiary: krem,
-        onTertiary: marunGelap,
-        surface: marunGelap,
-        onSurface: krem,
-        onSurfaceVariant: const Color(0xFFD3CDB7),
-        surfaceContainerLowest: const Color(0xFF220000),
-        surfaceContainerLow: const Color(0xFF3A0606),
-        surfaceContainer: const Color(0xFF440C0B),
-        surfaceContainerHigh: const Color(0xFF501513),
-        surfaceContainerHighest: const Color(0xFF5C1F1C),
-        outline: const Color(0xFFA3A898),
-        outlineVariant: const Color(0xFF5E3A36),
-        inverseSurface: krem,
-        onInverseSurface: marunGelap,
-        inversePrimary: merahMarun,
+        secondary: kelabuPasir,
+        onSecondary: hitam,
+        secondaryContainer: const Color(0xFF5C574A),
+        onSecondaryContainer: abuMuda,
+        tertiary: kelabuPasir,
+        onTertiary: hitam,
+        surface: hitam,
+        onSurface: abuMuda,
+        onSurfaceVariant: const Color(0xFFCFC9B8),
+        surfaceContainerLowest: hitam,
+        surfaceContainerLow: const Color(0xFF1A1915),
+        surfaceContainer: const Color(0xFF22201B),
+        surfaceContainerHigh: const Color(0xFF2B2923),
+        surfaceContainerHighest: const Color(0xFF35322B),
+        outline: kelabuPasir,
+        outlineVariant: const Color(0xFF45413A),
+        inverseSurface: abuMuda,
+        onInverseSurface: hitam,
+        inversePrimary: hitam,
         surfaceTint: Colors.transparent,
       );
 
-  static ThemeData _buat(ColorScheme skema) {
+  static ThemeData _buat(
+    ColorScheme skema, {
+    required Color latarBilah,
+    required Color teksBilah,
+  }) {
     return ThemeData(
       colorScheme: skema,
       useMaterial3: true,
       scaffoldBackgroundColor: skema.surface,
-      // Bilah atas selalu merah marun seperti warna utama palet.
-      appBarTheme: const AppBarTheme(
-        backgroundColor: merahMarun,
-        foregroundColor: krem,
+      appBarTheme: AppBarTheme(
+        backgroundColor: latarBilah,
+        foregroundColor: teksBilah,
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: skema.primary,

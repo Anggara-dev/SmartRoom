@@ -124,22 +124,22 @@ flutter_launcher_icons:
   android: true
   ios: false
   image_path: "assets/icon/app_icon.png"
-  # Android 8+: lapisan depan transparan di atas latar merah marun.
-  adaptive_icon_background: "#6D0808"
+  # Android 8+: lapisan depan transparan di atas latar hitam.
+  adaptive_icon_background: "#000000"
   adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
 
 # Splash screen (Tahap 5). Setelah gambar diganti, jalankan:
 #   dart run flutter_native_splash:create
 flutter_native_splash:
-  # Palet SmartRoom: krem (terang) dan marun gelap (gelap).
-  color: "#EEEAD7"
+  # Palet SmartRoom: abu muda (terang) dan hitam (gelap).
+  color: "#F2F2F2"
   image: assets/icon/splash.png
-  color_dark: "#2D0000"
+  color_dark: "#000000"
   image_dark: assets/icon/splash_dark.png
   android_12:
     image: assets/icon/splash.png
-    color: "#EEEAD7"
+    color: "#F2F2F2"
     image_dark: assets/icon/splash_dark.png
-    color_dark: "#2D0000"
+    color_dark: "#000000"
   ios: false
   web: false

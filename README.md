@@ -177,8 +177,8 @@ Versi **1.0.0** (`version: 1.0.0+1` di pubspec.yaml).
 
 - Ikon dan splash dibuat dari `assets/icon/` dengan `flutter_launcher_icons` dan
   `flutter_native_splash` (adaptive icon Android 8+, splash Android 12, mode gelap).
-- Palet warna: merah marun `#6D0808`, marun gelap `#2D0000`, hijau sage `#757D6F`, dan
-  krem `#EEEAD7`. Semua halaman mengambil warna dari `lib/utils/app_theme.dart`.
+- Palet warna: abu muda `#F2F2F2`, krem `#EAE4D5`, kelabu pasir `#B6B09F`, dan hitam
+  `#000000`. Semua halaman mengambil warna dari `lib/utils/app_theme.dart`.
 - Build release memakai R8 (`isMinifyEnabled`, `isShrinkResources`) dan ditandatangani
   keystore kelompok lewat `android/key.properties`, yang tidak ikut di-commit.
 - Langkah membuat keystore, build APK/AAB, memeriksa tanda tangan, dan tag `v1.0.0` ada
