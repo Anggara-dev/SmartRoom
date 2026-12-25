@@ -1,32 +1,34 @@
-# Rilis SmartRoom 1.0.0 (Tahap 5)
+# Cara Rilis SmartRoom 1.0.0
 
-Langkah membuat APK dan AAB release yang ditandatangani kunci kelompok sendiri.
+Catatan langkah membuat APK dan AAB release SmartRoom yang ditandatangani dengan
+keystore kelompok sendiri.
 
-> Keystore `.jks`, `android/key.properties`, dan kata sandinya **tidak boleh** masuk
-> repository, laporan, chat, maupun sistem pengumpulan. Kata sandi diketik sendiri oleh
-> pemegang keystore.
+Penting: file `.jks`, `android/key.properties`, dan kata sandinya jangan sampai masuk ke
+repository, laporan, chat, atau tempat pengumpulan tugas. Kata sandi diketik sendiri oleh
+yang memegang keystore.
 
-## 1. Membuat keystore (sekali saja)
+## 1. Buat keystore
 
-Dilakukan oleh satu orang pemegang keystore. Simpan berkasnya di luar folder repository
-dan buat cadangannya; tanpa keystore yang sama, versi berikutnya tidak bisa
-memperbarui aplikasi yang sudah terpasang.
+Cukup sekali dan dibuat satu orang saja. Simpan di luar folder project, lalu buat
+cadangannya. Kalau keystore hilang, aplikasi yang sudah terpasang tidak bisa di-update lagi
+dengan versi baru.
 
 ```
 keytool -genkey -v -keystore D:/KEYSTORE/smartroom-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias smartroom
 ```
 
-`keytool` akan menanyakan kata sandi keystore, kata sandi kunci, nama, dan organisasi.
-Bila perintah `keytool` tidak dikenali, pakai yang ada di Android Studio, misalnya
+Nanti `keytool` menanyakan kata sandi keystore, kata sandi kunci, nama, dan organisasi.
+Kalau `keytool` tidak dikenali, pakai yang ada di folder Android Studio, misalnya
 `"C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe"`.
 
-## 2. Menghubungkan keystore ke Gradle
+## 2. Hubungkan keystore ke project
 
-Salin [android/key.properties.example](../android/key.properties.example) menjadi
-`android/key.properties`, lalu isi kata sandi dan lokasi keystore. Pakai garis miring
-`/` pada path Windows. `android/app/build.gradle.kts` membaca berkas ini pada build release.
+Salin [android/key.properties.example](../android/key.properties.example) jadi
+`android/key.properties`, lalu isi kata sandi dan lokasi keystore. Di Windows tulis path-nya
+pakai garis miring `/`. File ini dibaca oleh `android/app/build.gradle.kts` waktu build
+release.
 
-Pastikan berkas tersebut tidak ikut ter-commit:
+Cek dulu filenya memang diabaikan git:
 
 ```
 git status --ignored android/key.properties
@@ -42,54 +44,54 @@ flutter build apk --release
 flutter build appbundle --release
 ```
 
-Hasilnya:
+Hasil build ada di:
 
 - APK: `build/app/outputs/flutter-apk/app-release.apk`
 - AAB: `build/app/outputs/bundle/release/app-release.aab`
 
-Bila `android/key.properties` tidak ada, Gradle menampilkan peringatan dan build release
-ditandatangani kunci debug. APK seperti itu hanya untuk dicoba, bukan untuk dikumpulkan.
+Kalau `android/key.properties` belum ada, build tetap jalan tapi memakai kunci debug dan
+muncul peringatan. APK itu hanya untuk coba-coba, jangan dikumpulkan.
 
-## 4. Memeriksa tanda tangan
+## 4. Cek tanda tangan APK
 
-APK modern hanya memakai tanda tangan v2/v3, sehingga `keytool -printcert -jarfile`
-menjawab "Not a signed jar file". Pakai `apksigner` dari Android SDK (ganti `<versi>`
-dengan folder yang ada di `build-tools`):
+`keytool -printcert -jarfile` tidak bisa dipakai di sini. Hasilnya "Not a signed jar file"
+karena APK sekarang memakai tanda tangan v2/v3. Jadi pakai `apksigner` dari Android SDK,
+`<versi>` diganti dengan nama folder yang ada di `build-tools`:
 
 ```
 & "$env:LOCALAPPDATA\Android\Sdk\build-tools\<versi>\apksigner.bat" verify --print-certs build\app\outputs\flutter-apk\app-release.apk
 ```
 
-Baris `certificate DN` harus berisi nama yang diisi pada langkah 1, bukan
-`CN=Android Debug`.
+Lihat baris `certificate DN`. Isinya harus nama yang diketik di langkah 1. Kalau masih
+`CN=Android Debug`, berarti keystore belum terpakai.
 
-## 5. Uji di HP
+## 5. Coba di HP
 
 ```
 flutter install --release
 ```
 
-Periksa: ikon dan splash baru tampil, login, data tetap ada setelah aplikasi ditutup,
-sinkron Firestore, notifikasi FCM, dan versi `1.0.0` di halaman Pengaturan.
+Yang dicek: ikon dan splash, login, data masih ada setelah aplikasi ditutup, sinkron ke
+Firestore, notifikasi FCM, dan versi `1.0.0` di halaman Pengaturan.
 
 ## 6. Tag dan GitHub Release
 
-Setelah semua perubahan masuk ke `main`:
+Kalau semua sudah masuk ke `main`:
 
 ```
 git tag -a v1.0.0 -m "SmartRoom 1.0.0"
 git push origin v1.0.0
 ```
 
-Di GitHub, buka **Releases > Draft a new release**, pilih tag `v1.0.0`, lalu lampirkan
-`app-release.apk`. Jangan melampirkan keystore atau `key.properties`.
+Lalu di GitHub buka Releases > Draft a new release, pilih tag `v1.0.0`, dan lampirkan
+`app-release.apk`. Keystore dan `key.properties` jangan ikut dilampirkan.
 
-## 7. Daftar periksa sebelum pengumpulan
+## 7. Cek terakhir sebelum dikumpulkan
 
-- [ ] `flutter analyze` tanpa masalah dan `flutter test` lulus semua
+- [ ] `flutter analyze` bersih dan `flutter test` lulus semua
 - [ ] Integration test lulus di HP/emulator (`flutter test integration_test/app_test.dart`)
-- [ ] Temuan DevTools terisi di [DEVTOOLS.md](DEVTOOLS.md)
-- [ ] Security Rules dipublikasikan dan diuji (lihat [FIREBASE.md](FIREBASE.md))
-- [ ] APK dan AAB release ditandatangani keystore kelompok
-- [ ] Tag `v1.0.0` dan GitHub Release
-- [ ] Laporan PDF, video demo, dan slide; penggunaan AI dicantumkan di laporan
+- [ ] Hasil DevTools sudah diisi di [DEVTOOLS.md](DEVTOOLS.md)
+- [ ] Security Rules sudah di-publish dan diuji (lihat [FIREBASE.md](FIREBASE.md))
+- [ ] APK dan AAB sudah memakai keystore kelompok
+- [ ] Tag `v1.0.0` dan GitHub Release sudah ada
+- [ ] Laporan PDF, video demo, dan slide sudah siap, penggunaan AI ditulis di laporan

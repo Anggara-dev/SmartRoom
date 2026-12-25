@@ -1,45 +1,45 @@
-# Temuan Flutter DevTools (Tahap 5)
+# Hasil Pengamatan Flutter DevTools
 
-Isi tabel di bawah dari hasil pengamatan sendiri di HP atau emulator. Jangan menyalin
-angka dari sumber lain; tulis "belum diukur" bila memang belum.
+Tabel hasil di bawah diisi dari pengamatan kami sendiri di HP atau emulator. Kalau ada yang
+belum sempat diukur, tulis saja "belum diukur".
 
-## Cara membuka DevTools
+## Cara membuka
 
 ```
 flutter run --profile
 ```
 
-Mode profile dipakai untuk Performance dan Memory karena angka mode debug tidak mewakili
-aplikasi rilis. Tekan `v` di terminal `flutter run` atau buka tautan DevTools yang
-tercetak, lalu pilih tab yang dibutuhkan.
+Untuk Performance dan Memory kami pakai mode profile, karena di mode debug aplikasinya
+memang lebih lambat dari aslinya. Setelah jalan, tekan `v` di terminal atau buka link
+DevTools yang muncul.
 
-## Skenario yang diamati
+## Yang diamati
 
-| Tab DevTools | Skenario di aplikasi | Yang dicatat |
-|--------------|---------------------|--------------|
-| Inspector | Dasbor dengan 3 ruangan, tab Perangkat | struktur widget, overflow, padding yang janggal |
-| Performance | Simulasi berjalan interval 3 detik selama 1 menit, sambil menggulir Dasbor dan Log | rata-rata waktu build/raster per frame, frame yang melewati 16 ms (jank) |
-| Rebuild stats (Performance) | Simulasi berjalan | widget yang dibangun ulang setiap langkah simulasi; apakah `Selector`/`Consumer` membatasi rebuild |
-| Memory | Buka-tutup halaman Suhu Luar dan Data Cloud 10 kali | heap naik terus atau kembali turun setelah GC (indikasi kebocoran listener/stream) |
-| Network | Buka Suhu Luar, kirim laporan, Sinkronkan sekarang | waktu respons GET Open-Meteo, POST laporan, jumlah request Firestore |
+| Tab DevTools | Yang dilakukan di aplikasi | Yang dicatat |
+|--------------|---------------------------|--------------|
+| Inspector | buka Dasbor dengan 3 ruangan, lalu tab Perangkat | susunan widget, ada overflow atau tidak, jarak yang aneh |
+| Performance | jalankan simulasi interval 3 detik selama 1 menit sambil scroll Dasbor dan Log | rata-rata waktu build dan raster per frame, frame yang lebih dari 16 ms (jank) |
+| Rebuild stats (Performance) | jalankan simulasi | widget apa saja yang dibangun ulang tiap langkah, apakah `Selector` dan `Consumer` membatasi rebuild |
+| Memory | buka tutup halaman Suhu Luar dan Data Cloud 10 kali | memori naik terus (tanda bocor) atau turun lagi setelah GC |
+| Network | buka Suhu Luar, kirim laporan, tekan Sinkronkan sekarang | lama respons GET Open-Meteo dan POST laporan, jumlah request Firestore |
 
 ## Hasil
 
-| No | Tab | Temuan | Bukti (nama tangkapan layar) | Tindakan perbaikan | Hasil setelah perbaikan |
-|----|-----|--------|------------------------------|--------------------|-------------------------|
+| No | Tab | Temuan | Bukti (nama screenshot) | Perbaikan | Hasil setelah diperbaiki |
+|----|-----|--------|-------------------------|-----------|--------------------------|
 | 1 |  |  |  |  |  |
 | 2 |  |  |  |  |  |
 | 3 |  |  |  |  |  |
 
-## Hal yang sudah dirancang untuk performa
+## Yang sudah dibuat di kode supaya aplikasi ringan
 
-Bagian ini menjelaskan keputusan desain di kode, bukan hasil pengukuran:
+Ini penjelasan dari kodenya, bukan hasil pengukuran.
 
-- Tombol simulasi memakai `Selector<MonitorState, bool>` sehingga hanya dibangun ulang
-  saat status berjalan berubah, bukan setiap langkah simulasi.
-- Log dibatasi 200 baris terbaru di SQLite dan di listener Firestore.
-- Sinkronisasi Firestore memakai `WriteBatch` (maksimal 450 operasi per batch) setiap
-  menit, bukan satu request per perubahan.
-- `SinkronService` hanya memuat ulang state bila data dari cloud benar-benar berbeda.
-- Listener Firestore, timer simulasi, dan timer sinkron dihentikan saat keluar akun atau
+- Tombol simulasi memakai `Selector<MonitorState, bool>`, jadi hanya dibangun ulang waktu
+  simulasi dijalankan atau dihentikan, tidak setiap langkah.
+- Log yang disimpan paling banyak 200 baris terbaru, di SQLite dan di listener Firestore.
+- Data dikirim ke Firestore sekaligus dengan `WriteBatch` (paling banyak 450 operasi) setiap
+  menit, tidak satu-satu setiap ada perubahan.
+- `SinkronService` memuat ulang state hanya kalau data dari cloud memang beda.
+- Listener Firestore, timer simulasi, dan timer sinkron dihentikan waktu keluar akun atau
   halaman ditutup (`dispose`).

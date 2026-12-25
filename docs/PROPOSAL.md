@@ -5,48 +5,53 @@ Proyek Akhir Pemrograman Mobile, Ilmu Komputer ITH, 2026/2027.
 
 ## 1. Latar Belakang
 
-Laboratorium perlu memantau suhu ruangan agar komputer dan perangkat jaringan tidak
-kepanasan. Selama ini pendingin (AC) dinyalakan dan dimatikan manual, sehingga ruangan
-sering terlalu panas saat praktikum atau AC menyala terus saat ruangan sudah dingin.
-SmartRoom memantau suhu setiap ruangan, menyalakan pendingin otomatis saat suhu
-melampaui set point, dan mencatat setiap kejadian. Data sensor disimulasikan oleh aplikasi,
-sesuai ketentuan soal.
+Suhu ruangan laboratorium perlu dijaga supaya komputer dan perangkat jaringan tidak
+kepanasan. AC di ruangan biasanya dinyalakan dan dimatikan manual. Akibatnya ruangan bisa
+terlalu panas waktu praktikum, atau AC tetap menyala padahal ruangannya sudah dingin.
+
+Karena itu kami membuat SmartRoom. Aplikasi ini memantau suhu setiap ruangan, menyalakan AC
+otomatis kalau suhunya melewati set point, dan mencatat setiap kejadian. Sesuai ketentuan
+soal, data sensornya memakai simulasi dari aplikasi.
 
 ## 2. Tujuan dan Ruang Lingkup
 
-- Dasbor realtime suhu setiap ruangan dan status perangkat.
-- Set point suhu dan saklar otomasi per ruangan.
-- Log kejadian saat suhu melampaui set point dan saat pendingin berubah status.
-- Suhu luar ruangan dari Open-Meteo sebagai pembanding.
-- Data perangkat dan log tersimpan lokal (offline) dan di Firestore per pengguna.
-- Notifikasi FCM saat suhu melewati batas.
+Yang dibuat di aplikasi ini:
 
-Di luar lingkup: koneksi ke sensor atau AC fisik (diganti simulasi).
+- dasbor untuk melihat suhu setiap ruangan dan status perangkat secara realtime
+- set point suhu dan tombol otomasi untuk setiap ruangan
+- log kejadian kalau suhu melewati set point atau AC menyala/mati
+- suhu luar ruangan dari Open-Meteo sebagai pembanding
+- data perangkat dan log disimpan di HP (bisa offline) dan di Firestore per pengguna
+- notifikasi FCM kalau suhu melewati batas
+
+Aplikasi ini tidak terhubung ke sensor atau AC sungguhan. Suhu ruangan dan AC-nya simulasi.
 
 ## 3. User Story
 
 | No | Sebagai | Saya ingin | Agar |
 |----|---------|-----------|------|
 | 1 | petugas lab | melihat suhu setiap ruangan di satu dasbor | kondisi semua ruangan terpantau sekaligus |
-| 2 | petugas lab | melihat suhu berubah secara realtime | saya tahu kondisi terkini tanpa memuat ulang |
+| 2 | petugas lab | melihat suhu berubah secara realtime | saya tahu kondisi sekarang tanpa memuat ulang |
 | 3 | petugas lab | menambah, mengubah, dan menghapus perangkat | daftar perangkat sesuai kondisi lab |
 | 4 | petugas lab | memfilter perangkat per ruangan | perangkat satu ruangan mudah dicari |
 | 5 | petugas lab | membuka detail perangkat | saya melihat nilai terakhir, status, dan waktu pembaruan |
 | 6 | petugas lab | mengatur set point suhu per ruangan | batas panas sesuai kebutuhan ruangan |
 | 7 | petugas lab | menyalakan atau mematikan otomasi | saya bisa memilih mode otomatis atau manual |
-| 8 | petugas lab | pendingin menyala otomatis saat suhu melampaui set point | ruangan cepat dingin tanpa campur tangan |
+| 8 | petugas lab | pendingin menyala otomatis saat suhu melewati set point | ruangan cepat dingin tanpa harus menyalakan AC sendiri |
 | 9 | petugas lab | melihat log kejadian suhu tinggi | saya tahu kapan dan di mana suhu bermasalah |
 | 10 | petugas lab | membandingkan suhu ruangan dengan suhu luar | saya tahu penyebab ruangan panas |
-| 11 | petugas lab | menerima notifikasi saat suhu melewati batas | saya segera bertindak walau aplikasi tertutup |
+| 11 | petugas lab | menerima notifikasi saat suhu melewati batas | saya bisa cepat mengecek walaupun aplikasi tertutup |
 | 12 | pengguna | login dengan email dan kata sandi | data perangkat saya terpisah dari pengguna lain |
-| 13 | pengguna | memakai mode gelap | tampilan nyaman di ruangan redup |
+| 13 | pengguna | memakai mode gelap | layar tidak silau di ruangan redup |
 
 ## 4. Wireframe
+
+Ini masih rancangan awal, jadi tampilan akhirnya tidak sama persis.
 
 ```
 (1) Dasbor                     (2) Perangkat                 (3) Detail Perangkat
 +--------------------------+   +--------------------------+   +--------------------------+
-| = Dasbor            [>]  |   | = Perangkat         [>]  |   | <- Detail Perangkat  ✎ 🗑 |
+| = Dasbor            [>]  |   | = Perangkat         [>]  |   | <- Detail    [edit][hps] |
 | Perangkat aktif  5/6     |   | [Semua][Lab Jar][Lab K1] |   |          (o)             |
 | Otomasi aktif    3       |   | (o) Sensor Lab K1  27,4° |   |   Sensor Suhu Lab K1     |
 | Simulasi berjalan 09:12  |   |     Lab K1 · Online      |   |        27,4 °C           |
@@ -55,16 +60,16 @@ Di luar lingkup: koneksi ke sensor atau AC fisik (diganti simulasi).
 | Lab Jaringan     28,6 °C |   | ...                      |   | Status  Online     [on]  |
 |  SP 27 [Otomasi][AC on]  |   |                     (+)  |   |                          |
 | Kejadian terbaru ...     |   |                          |   |                          |
-| [Dasbor|Perangkat|Otomasi|Log]                           |   |                          |
+| [Dsb|Prk|Otomasi|Log]    |   | [Dsb|Prk|Otomasi|Log]    |   |                          |
 +--------------------------+   +--------------------------+   +--------------------------+
 
 (4) Otomasi                    (5) Log Kejadian              (6) Suhu Luar (Open-Meteo)
 +--------------------------+   +--------------------------+   +--------------------------+
 | = Otomasi           [>]  |   | = Log Kejadian      [>]  |   | <- Suhu Luar Ruangan     |
-| Lab Jaringan   ✎   [on]  |   | [Semua][Suhu tinggi]..🗑 |   |   Parepare               |
-| Suhu sekarang 28,6 °C    |   | 🔥 Suhu Lab Jar 27,3 °C   |   |     31,2 °C   (luar)     |
+| Lab Jaringan [edit][on]  |   | [Semua][Tinggi]... [hps] |   |   Parepare               |
+| Suhu sekarang 28,6 °C    |   | ! Suhu Lab Jar 27,3 °C   |   |     31,2 °C   (luar)     |
 | Set point 27,0 °C        |   |    melampaui SP 27,0 °C  |   | Lab Jaringan  28,6 (dlm) |
-| |-----o------------|     |   | ❄ Pendingin Lab Jar ...   |   | Selisih       -2,6 °C    |
+| |-----o------------|     |   | * Pendingin Lab Jar ...  |   | Selisih       -2,6 °C    |
 | Menyala >27, mati 26     |   |                          |   | [Coba lagi] saat error   |
 |                     (+)  |   |                          |   |                          |
 +--------------------------+   +--------------------------+   +--------------------------+
@@ -91,11 +96,14 @@ pages (UI)  ──context.watch/select/read──►  state (ChangeNotifier)
                          storage (SQLite, prefs)    Firestore / Open-Meteo
 ```
 
-- **Provider**: `PerangkatState`, `OtomasiState`, `LogState`, `SettingsState`, `MonitorState`
-  (dan `AuthState` pada Tahap 4) dipasang dengan `MultiProvider` di atas `MaterialApp`.
-- **Alur otomasi**: setiap interval `MonitorState` membaca sensor dari `SimulatorSensor`,
-  memperbarui `PerangkatState`, menilai ruangan dengan `OtomasiService`, lalu menyalakan
-  atau mematikan pendingin dan menulis `LogState`.
+State management memakai Provider. `PerangkatState`, `OtomasiState`, `LogState`,
+`SettingsState`, dan `MonitorState` (ditambah `AuthState` di Tahap 4) dipasang dengan
+`MultiProvider` di atas `MaterialApp`.
+
+Cara kerja otomasinya: setiap beberapa detik `MonitorState` membaca suhu dari
+`SimulatorSensor` dan menyimpannya ke `PerangkatState`. Setelah itu `OtomasiService`
+mengecek suhu setiap ruangan. Kalau perlu, AC dinyalakan atau dimatikan, lalu kejadiannya
+dicatat di `LogState`.
 
 ## 6. Rancangan Struktur Data
 
@@ -142,8 +150,9 @@ CREATE TABLE hapus_tertunda (
 );
 ```
 
-Kolom `sinkron`: 0 = berubah dan belum terkirim ke Firestore, 2 = sedang dikirim,
-1 = sudah sama dengan dokumen di Firestore (offline-first).
+Kolom `sinkron` dipakai supaya aplikasi tetap bisa jalan waktu offline. Nilai 0 artinya
+datanya berubah dan belum dikirim ke Firestore, 2 sedang dikirim, dan 1 sudah sama dengan
+yang ada di Firestore.
 
 ### 6.3 shared_preferences
 
@@ -153,8 +162,8 @@ Kolom `sinkron`: 0 = berubah dan belum terkirim ke Firestore, 2 = sedang dikirim
 | `interval_simulasi` | int | jarak pembacaan sensor (3, 5, atau 10 detik) |
 | `uid_data_lokal` | String | Tahap 4: akun pemilik data SQLite di HP ini |
 
-Izin notifikasi memakai izin bawaan Android 13+ (diminta saat pertama masuk), sehingga
-kunci `notifikasi_aktif` pada rancangan awal tidak diperlukan.
+Di rancangan awal ada kunci `notifikasi_aktif`, tapi tidak jadi dipakai karena izin notifikasi
+sudah diatur oleh Android 13 ke atas (diminta waktu pertama kali masuk).
 
 ### 6.4 Firestore (Tahap 4)
 
@@ -165,16 +174,16 @@ users/{uid}/aturan/{id}        { lokasi, setPoint, aktif, histeresis }
 users/{uid}/log/{id}           { waktu, lokasi, jenis, suhu, setPoint, pesan, terkirim }
 ```
 
-`waktu` dan `diperbarui` disimpan sebagai milidetik (int), `aktif` dan `terkirim` sebagai
-bool. Id dokumen sama dengan id baris SQLite.
+`waktu` dan `diperbarui` disimpan dalam milidetik (int), sedangkan `aktif` dan `terkirim`
+dalam bool. Id dokumennya sama dengan id di SQLite.
 
-Security Rules ([firestore.rules](../firestore.rules)): pengguna hanya boleh membaca dan
-menulis dokumen di bawah `users/{uid}` miliknya sendiri (`request.auth.uid == uid`); kunci
-dan tipe setiap dokumen divalidasi, dan path lain ditolak.
+Di Security Rules ([firestore.rules](../firestore.rules)) pengguna hanya bisa membaca dan
+menulis data di `users/{uid}` miliknya sendiri (`request.auth.uid == uid`). Field dan tipe
+datanya juga dicek, dan path selain itu ditolak.
 
 ## 7. API
 
 | Metode | Endpoint | Kegunaan |
 |--------|----------|----------|
-| GET | `https://api.open-meteo.com/v1/forecast?latitude=-4.01&longitude=119.62&current=temperature_2m,relative_humidity_2m&hourly=temperature_2m&forecast_days=1&timezone=auto` | suhu luar ruangan (koordinat Parepare, dapat diubah) |
-| POST | `https://jsonplaceholder.typicode.com/posts` | kirim laporan kejadian suhu tinggi (API simulasi untuk syarat operasi tulis, karena Open-Meteo hanya menyediakan GET) |
+| GET | `https://api.open-meteo.com/v1/forecast?latitude=-4.01&longitude=119.62&current=temperature_2m,relative_humidity_2m&hourly=temperature_2m&forecast_days=1&timezone=auto` | suhu luar ruangan (koordinat Parepare, bisa diganti) |
+| POST | `https://jsonplaceholder.typicode.com/posts` | kirim laporan kejadian suhu tinggi (API latihan, dipakai karena Open-Meteo hanya punya GET sedangkan soal meminta ada operasi tulis) |
