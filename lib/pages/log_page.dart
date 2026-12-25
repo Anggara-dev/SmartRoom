@@ -5,9 +5,8 @@ import '../models/log_kejadian.dart';
 import '../services/api_exception.dart';
 import '../services/laporan_service.dart';
 import '../state/log_state.dart';
-import '../utils/format.dart';
+import '../widgets/baris_log.dart';
 import '../widgets/keadaan_kosong.dart';
-import 'dasbor_page.dart';
 
 /// Riwayat kejadian dengan filter per jenis.
 ///
@@ -40,14 +39,14 @@ class _FilterJenis extends StatelessWidget {
       builder: (context, filter, _) {
         void pilih(JenisLog? j) => context.read<LogState>().setFilter(j);
         return SizedBox(
-          height: 52,
+          height: 56,
           child: Row(
             children: [
               Expanded(
                 child: ListView(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 8),
+                      horizontal: 16, vertical: 8),
                   children: [
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
@@ -120,18 +119,14 @@ class _DaftarLog extends StatelessWidget {
             'pendingin berubah status.',
       );
     }
-    final skema = Theme.of(context).colorScheme;
     return ListView.separated(
       itemCount: daftar.length,
-      separatorBuilder: (_, _) => const Divider(height: 1),
+      separatorBuilder: (_, _) => const Divider(indent: 72),
       itemBuilder: (context, i) {
         final log = daftar[i];
         final penting = log.jenis == JenisLog.suhuTinggi;
-        return ListTile(
-          leading: Icon(ikonLog(log.jenis),
-              color: penting ? skema.error : skema.primary),
-          title: Text(log.pesan),
-          subtitle: Text('${log.lokasi} · ${formatTanggalJam(log.waktu)}'),
+        return BarisLog(
+          log: log,
           trailing: penting && laporan != null
               ? _TombolLaporan(log: log, laporan: laporan)
               : null,

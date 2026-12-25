@@ -105,8 +105,7 @@ class _PerangkatFormPageState extends State<PerangkatFormPage> {
               controller: _nama,
               // Batas panjang juga diperiksa Security Rules Firestore.
               maxLength: 40,
-              decoration: const InputDecoration(
-                  labelText: 'Nama perangkat', border: OutlineInputBorder()),
+              decoration: const InputDecoration(labelText: 'Nama perangkat'),
               textInputAction: TextInputAction.next,
               validator: (v) =>
                   (v == null || v.trim().isEmpty) ? 'Nama wajib diisi' : null,
@@ -116,8 +115,8 @@ class _PerangkatFormPageState extends State<PerangkatFormPage> {
               key: const Key('field_lokasi_perangkat'),
               controller: _lokasi,
               maxLength: 40,
-              decoration: const InputDecoration(
-                  labelText: 'Lokasi (ruangan)', border: OutlineInputBorder()),
+              decoration:
+                  const InputDecoration(labelText: 'Lokasi (ruangan)'),
               textInputAction: TextInputAction.next,
               validator: (v) => (v == null || v.trim().isEmpty)
                   ? 'Lokasi wajib diisi'
@@ -145,7 +144,6 @@ class _PerangkatFormPageState extends State<PerangkatFormPage> {
               decoration: InputDecoration(
                 labelText:
                     isSensor ? 'Suhu awal (°C)' : 'Suhu setelan AC (°C)',
-                border: const OutlineInputBorder(),
               ),
               validator: (v) {
                 final n = _bacaAngka(v ?? '');

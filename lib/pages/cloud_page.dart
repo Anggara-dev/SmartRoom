@@ -5,8 +5,8 @@ import 'package:provider/provider.dart';
 import '../models/log_kejadian.dart';
 import '../services/sinkron_service.dart';
 import '../utils/format.dart';
+import '../widgets/baris_log.dart';
 import '../widgets/keadaan_kosong.dart';
-import 'dasbor_page.dart';
 
 /// Data Cloud: status sinkronisasi dan log di Firestore secara realtime.
 ///
@@ -42,7 +42,6 @@ class _CloudPageState extends State<CloudPage> {
       body: Column(
         children: [
           const _StatusSinkron(),
-          const Divider(height: 1),
           Expanded(
             child: _stream == null
                 ? const KeadaanKosong(
@@ -87,7 +86,7 @@ class _CloudPageState extends State<CloudPage> {
                             child: ListView.separated(
                               itemCount: data.docs.length,
                               separatorBuilder: (_, _) =>
-                                  const Divider(height: 1),
+                                  const Divider(indent: 72),
                               itemBuilder: (context, i) =>
                                   _BarisLog(dokumen: data.docs[i]),
                             ),
@@ -119,11 +118,9 @@ class _BarisLog extends StatelessWidget {
         title: Text('Dokumen ${dokumen.id} tidak dikenali'),
       );
     }
-    return ListTile(
+    return BarisLog(
       key: Key('cloud_${log.id}'),
-      leading: Icon(ikonLog(log.jenis)),
-      title: Text(log.pesan),
-      subtitle: Text('${log.lokasi} · ${formatTanggalJam(log.waktu)}'),
+      log: log,
       // Belum diterima server: masih di antrean Firestore di HP ini.
       trailing: dokumen.metadata.hasPendingWrites
           ? const Tooltip(
@@ -150,30 +147,34 @@ class _StatusSinkron extends StatelessWidget {
         '${s.jumlahTertunda} perubahan menunggu dikirim',
       if (terakhir != null) 'Sinkron terakhir ${formatJam(terakhir)}',
     ].join(' · ');
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(s.pengguna?.email ?? '-', style: tema.textTheme.titleMedium),
-          const SizedBox(height: 4),
-          Text(keterangan, key: const Key('status_sinkron')),
-          if (s.galat != null) ...[
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(s.pengguna?.email ?? '-',
+                style: tema.textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
-            Text(s.galat!, style: TextStyle(color: tema.colorScheme.error)),
+            Text(keterangan, key: const Key('status_sinkron')),
+            if (s.galat != null) ...[
+              const SizedBox(height: 4),
+              Text(s.galat!, style: TextStyle(color: tema.colorScheme.error)),
+            ],
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              key: const Key('sinkronkan_sekarang'),
+              onPressed: s.sedangSinkron ? null : s.sinkronkan,
+              icon: s.sedangSinkron
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.sync),
+              label: const Text('Sinkronkan sekarang'),
+            ),
           ],
-          const SizedBox(height: 8),
-          FilledButton.tonalIcon(
-            key: const Key('sinkronkan_sekarang'),
-            onPressed: s.sedangSinkron ? null : s.sinkronkan,
-            icon: s.sedangSinkron
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.sync),
-            label: const Text('Sinkronkan sekarang'),
-          ),
-        ],
+        ),
       ),
     );
   }

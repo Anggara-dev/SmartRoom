@@ -3,9 +3,9 @@ import 'package:provider/provider.dart';
 
 import '../models/perangkat.dart';
 import '../state/perangkat_state.dart';
-import '../utils/format.dart';
 import '../widgets/ikon_perangkat.dart';
 import '../widgets/keadaan_kosong.dart';
+import '../widgets/teks_suhu.dart';
 import 'perangkat_detail_page.dart';
 
 /// Daftar semua perangkat dengan filter per ruangan.
@@ -38,10 +38,10 @@ class _FilterLokasi extends StatelessWidget {
             context.read<PerangkatState>().setFilterLokasi(l);
 
         return SizedBox(
-          height: 52,
+          height: 56,
           child: ListView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             children: [
               Padding(
                 padding: const EdgeInsets.only(right: 6),
@@ -97,20 +97,55 @@ class _KartuPerangkat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final nilai = perangkat.isSensor
-        ? formatSuhu(perangkat.nilaiTerakhir)
-        : 'Setel ${formatSuhu(perangkat.nilaiTerakhir)}';
+    final tema = Theme.of(context);
+    final redup = tema.colorScheme.onSurfaceVariant;
     return Card(
-      child: ListTile(
+      child: InkWell(
         key: Key('perangkat_${perangkat.id}'),
-        leading: IkonPerangkat(perangkat: perangkat),
-        title: Text(perangkat.nama,
-            maxLines: 1, overflow: TextOverflow.ellipsis),
-        subtitle: Text('${perangkat.lokasi} · ${perangkat.labelStatus}'),
-        trailing: Text(nilai),
         // Passing data: object Perangkat dikirim ke halaman detail.
         onTap: () => Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => PerangkatDetailPage(perangkat: perangkat))),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              IkonPerangkat(perangkat: perangkat, ukuran: 22),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(perangkat.nama,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: tema.textTheme.bodyLarge
+                            ?.copyWith(fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 2),
+                    Text('${perangkat.lokasi} · ${perangkat.labelStatus}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: tema.textTheme.bodySmall
+                            ?.copyWith(color: redup)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  // Perangkat yang mati atau offline ditampilkan redup.
+                  TeksSuhu(perangkat.nilaiTerakhir,
+                      ukuran: 22, warna: perangkat.aktif ? null : redup),
+                  // Nilai pendingin adalah setelan, bukan suhu terbaca.
+                  if (!perangkat.isSensor)
+                    Text('setelan',
+                        style: tema.textTheme.bodySmall
+                            ?.copyWith(color: redup)),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

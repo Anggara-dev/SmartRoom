@@ -6,6 +6,7 @@ import '../state/otomasi_state.dart';
 import '../state/perangkat_state.dart';
 import '../utils/format.dart';
 import '../widgets/keadaan_kosong.dart';
+import '../widgets/teks_suhu.dart';
 import 'aturan_form_page.dart';
 
 /// Pengaturan set point dan saklar otomasi untuk setiap ruangan.
@@ -49,11 +50,12 @@ class _KartuAturan extends StatelessWidget {
     final suhu = context.select<PerangkatState, double?>(
         (s) => s.suhuRuangan(aturan.lokasi));
     final teks = Theme.of(context).textTheme;
+    final redup = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Card(
       key: Key('aturan_${aturan.id}'),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -63,11 +65,13 @@ class _KartuAturan extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(aturan.lokasi, style: teks.titleMedium),
+                      Text(aturan.lokasi,
+                          style: teks.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700)),
                       Text(
-                        'Suhu sekarang: '
+                        'Suhu sekarang '
                         '${suhu == null ? '-' : formatSuhu(suhu)}',
-                        style: teks.bodySmall,
+                        style: teks.bodySmall?.copyWith(color: redup),
                       ),
                     ],
                   ),
@@ -87,8 +91,24 @@ class _KartuAturan extends StatelessWidget {
                 ),
               ],
             ),
-            Text('Set point: ${formatSuhu(aturan.setPoint)}'),
+            const SizedBox(height: 12),
+            // Set point diredupkan saat otomasi ruangan ini dimatikan.
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.end,
+              spacing: 10,
+              children: [
+                TeksSuhu(aturan.setPoint,
+                    ukuran: 38, warna: aturan.aktif ? null : redup),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 5),
+                  child: Text('set point',
+                      style: teks.bodyMedium?.copyWith(color: redup)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
             Slider(
+              padding: const EdgeInsets.symmetric(vertical: 14),
               key: Key('slider_set_point_${aturan.id}'),
               value: aturan.setPoint,
               min: AturanOtomasi.setPointMin,
@@ -105,9 +125,8 @@ class _KartuAturan extends StatelessWidget {
                       'dan mati pada ${formatSuhu(aturan.batasMati)}.'
                   : 'Otomasi mati: pendingin tidak dikendalikan, '
                       'tetapi suhu tinggi tetap dicatat.',
-              style: teks.bodySmall,
+              style: teks.bodySmall?.copyWith(color: redup),
             ),
-            const SizedBox(height: 4),
           ],
         ),
       ),

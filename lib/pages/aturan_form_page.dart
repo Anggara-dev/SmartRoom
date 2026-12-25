@@ -6,6 +6,7 @@ import '../state/otomasi_state.dart';
 import '../state/perangkat_state.dart';
 import '../utils/format.dart';
 import '../utils/id_generator.dart';
+import '../widgets/teks_suhu.dart';
 
 /// Form tambah atau edit aturan otomasi satu ruangan.
 class AturanFormPage extends StatefulWidget {
@@ -103,8 +104,8 @@ class _AturanFormPageState extends State<AturanFormPage> {
               controller: _lokasi,
               // Batas panjang juga diperiksa Security Rules Firestore.
               maxLength: 40,
-              decoration: const InputDecoration(
-                  labelText: 'Lokasi (ruangan)', border: OutlineInputBorder()),
+              decoration:
+                  const InputDecoration(labelText: 'Lokasi (ruangan)'),
               validator: (v) => (v == null || v.trim().isEmpty)
                   ? 'Lokasi wajib diisi'
                   : null,
@@ -123,9 +124,12 @@ class _AturanFormPageState extends State<AturanFormPage> {
               ),
             ],
             const SizedBox(height: 24),
-            Text('Set point: ${formatSuhu(_setPoint)}',
-                style: Theme.of(context).textTheme.titleMedium),
+            Text('Set point', style: Theme.of(context).textTheme.bodyMedium),
+            const SizedBox(height: 4),
+            TeksSuhu(_setPoint, ukuran: 44),
+            const SizedBox(height: 4),
             Slider(
+              padding: const EdgeInsets.symmetric(vertical: 14),
               value: _setPoint,
               min: AturanOtomasi.setPointMin,
               max: AturanOtomasi.setPointMaks,

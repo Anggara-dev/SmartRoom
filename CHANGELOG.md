@@ -9,6 +9,8 @@ Rilis akhir Proyek Akhir Pemrograman Mobile – Soal D SmartRoom.
 - Ikon aplikasi, adaptive icon, dan splash screen (termasuk Android 12 dan mode gelap).
 - Tema warna abu muda `#F2F2F2`, krem `#EAE4D5`, kelabu pasir `#B6B09F`, dan hitam
   `#000000` untuk mode terang dan gelap.
+- Tampilan baru: panel ringkasan di dasbor, skala suhu dengan penanda set point, angka
+  suhu besar, dan halaman Login dengan logo aplikasi.
 - Signing release dari `android/key.properties`, R8 untuk build release.
 - Panduan rilis dan format temuan DevTools.
 

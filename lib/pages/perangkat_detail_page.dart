@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/perangkat.dart';
+import '../state/otomasi_state.dart';
 import '../state/perangkat_state.dart';
 import '../utils/format.dart';
 import '../widgets/ikon_perangkat.dart';
+import '../widgets/panel_utama.dart';
+import '../widgets/skala_suhu.dart';
+import '../widgets/teks_suhu.dart';
 import 'perangkat_form_page.dart';
 
 /// Detail satu perangkat.
@@ -26,7 +30,8 @@ class PerangkatDetailPage extends StatelessWidget {
     final terbaru = context.select<PerangkatState, Perangkat?>(
             (s) => s.cari(perangkat.id)) ??
         perangkat;
-    final teks = Theme.of(context).textTheme;
+    final setPoint = context.select<OtomasiState, double?>(
+        (s) => s.aturanUntuk(terbaru.lokasi)?.setPoint);
 
     return Scaffold(
       appBar: AppBar(
@@ -46,22 +51,40 @@ class PerangkatDetailPage extends StatelessWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.only(bottom: 24),
         children: [
-          Center(child: IkonPerangkat(perangkat: terbaru, ukuran: 40)),
-          const SizedBox(height: 12),
-          Text(terbaru.nama,
-              textAlign: TextAlign.center, style: teks.titleLarge),
-          const SizedBox(height: 4),
-          Text(
-            terbaru.isSensor
-                ? formatSuhu(terbaru.nilaiTerakhir)
-                : 'Setelan ${formatSuhu(terbaru.nilaiTerakhir)}',
-            key: const Key('nilai_perangkat'),
-            textAlign: TextAlign.center,
-            style: teks.displaySmall,
+          PanelUtama(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    IkonPerangkat(perangkat: terbaru, ukuran: 22),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(terbaru.nama,
+                          style: const TextStyle(
+                              fontSize: 18, fontWeight: FontWeight.w600)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                Text(terbaru.isSensor ? 'Suhu terbaca' : 'Suhu setelan'),
+                TeksSuhu(terbaru.nilaiTerakhir,
+                    key: const Key('nilai_perangkat'), ukuran: 60),
+                // Skala hanya untuk sensor di ruangan yang punya aturan.
+                if (terbaru.isSensor && setPoint != null) ...[
+                  const SizedBox(height: 18),
+                  SkalaSuhu(
+                      suhu: terbaru.nilaiTerakhir,
+                      setPoint: setPoint,
+                      diPanel: true),
+                  const SizedBox(height: 8),
+                  Text('Set point ${formatSuhu(setPoint)}'),
+                ],
+              ],
+            ),
           ),
-          const SizedBox(height: 16),
           Card(
             child: Column(
               children: [

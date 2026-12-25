@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../models/log_kejadian.dart';
 import '../state/log_state.dart';
 import '../state/monitor_state.dart';
 import '../state/otomasi_state.dart';
 import '../state/perangkat_state.dart';
+import '../utils/app_theme.dart';
 import '../utils/format.dart';
+import '../widgets/baris_log.dart';
+import '../widgets/judul_bagian.dart';
+import '../widgets/panel_utama.dart';
+import '../widgets/skala_suhu.dart';
+import '../widgets/teks_suhu.dart';
 import 'suhu_luar_page.dart';
 
 /// Dasbor perangkat realtime: ringkasan, suhu setiap ruangan, dan
@@ -21,36 +26,23 @@ class DasborPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.only(top: 8, bottom: 24),
+      padding: const EdgeInsets.only(bottom: 24),
       children: const [
-        _KartuRingkasan(),
-        _KartuSuhuLuar(),
-        _JudulBagian('Ruangan'),
+        _PanelRingkasan(),
+        JudulBagian('Ruangan'),
         _DaftarRuangan(),
-        _JudulBagian('Kejadian terbaru'),
+        _KartuSuhuLuar(),
+        JudulBagian('Kejadian terbaru'),
         _LogTerbaru(),
       ],
     );
   }
 }
 
-class _JudulBagian extends StatelessWidget {
-  const _JudulBagian(this.teks);
-
-  final String teks;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-      child: Text(teks, style: Theme.of(context).textTheme.titleMedium),
-    );
-  }
-}
-
-/// Ringkasan jumlah perangkat aktif, aturan aktif, dan status simulasi.
-class _KartuRingkasan extends StatelessWidget {
-  const _KartuRingkasan();
+/// Panel ringkasan: kondisi ruangan, jumlah perangkat dan aturan aktif,
+/// serta status simulasi.
+class _PanelRingkasan extends StatelessWidget {
+  const _PanelRingkasan();
 
   @override
   Widget build(BuildContext context) {
@@ -63,40 +55,104 @@ class _KartuRingkasan extends StatelessWidget {
     final berjalan = context.select<MonitorState, bool>((m) => m.berjalan);
     final terakhir = context.select<MonitorState, DateTime?>((m) => m.terakhir);
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                _Angka(label: 'Perangkat aktif', nilai: '$aktif/$total'),
-                _Angka(label: 'Otomasi aktif', nilai: '$aturanAktif'),
-              ],
-            ),
-            const Divider(height: 24),
-            Row(
-              children: [
-                Icon(berjalan ? Icons.sensors : Icons.sensors_off, size: 18),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    berjalan
-                        ? 'Simulasi sensor berjalan'
-                        : 'Simulasi dihentikan (tekan ▶ di atas)',
-                  ),
-                ),
-                if (terakhir != null)
-                  Text(formatJam(terakhir),
-                      style: Theme.of(context).textTheme.bodySmall),
-              ],
-            ),
-          ],
-        ),
+    final skema = Theme.of(context).colorScheme;
+    return PanelUtama(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _KondisiRuangan(),
+          const SizedBox(height: 20),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _Angka(label: 'Perangkat aktif', nilai: '$aktif/$total'),
+              _Angka(label: 'Otomasi aktif', nilai: '$aturanAktif'),
+            ],
+          ),
+          Divider(
+              height: 28,
+              color: skema.onInverseSurface.withValues(alpha: 0.2)),
+          Row(
+            children: [
+              Icon(berjalan ? Icons.sensors : Icons.sensors_off, size: 18),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(berjalan
+                    ? 'Simulasi sensor berjalan'
+                    : 'Simulasi sensor berhenti'),
+              ),
+              if (terakhir != null) Text(formatJam(terakhir)),
+            ],
+          ),
+        ],
       ),
     );
   }
+}
+
+/// Kalimat utama dasbor: berapa ruangan yang suhunya melewati set point,
+/// dan ruangan mana yang paling jauh melewatinya.
+class _KondisiRuangan extends StatelessWidget {
+  const _KondisiRuangan();
+
+  @override
+  Widget build(BuildContext context) {
+    // watch: kalimat ini memang harus mengikuti setiap perubahan suhu.
+    final perangkat = context.watch<PerangkatState>();
+    final otomasi = context.watch<OtomasiState>();
+
+    var dipantau = 0;
+    var terlaluPanas = 0;
+    String? lokasiTerpanas;
+    double? selisihTerbesar;
+    for (final lokasi in perangkat.daftarLokasi) {
+      final suhu = perangkat.suhuRuangan(lokasi);
+      final aturan = otomasi.aturanUntuk(lokasi);
+      if (suhu == null || aturan == null) continue;
+      dipantau++;
+      final selisih = suhu - aturan.setPoint;
+      if (selisih > 0) terlaluPanas++;
+      if (selisihTerbesar == null || selisih > selisihTerbesar) {
+        selisihTerbesar = selisih;
+        lokasiTerpanas = lokasi;
+      }
+    }
+
+    final judul = switch ((dipantau, terlaluPanas)) {
+      (0, _) => 'Belum ada ruangan yang dipantau',
+      (_, 0) => 'Semua ruangan dalam batas',
+      _ => '$terlaluPanas ruangan terlalu panas',
+    };
+    final keterangan = selisihTerbesar == null
+        ? 'Tambahkan sensor dan set point ruangan.'
+        : '$lokasiTerpanas ${_teksSelisih(selisihTerbesar)}';
+    final skema = Theme.of(context).colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          judul,
+          style: const TextStyle(
+              fontSize: 24, height: 1.2, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          keterangan,
+          style: TextStyle(
+            color: terlaluPanas > 0 ? AppTheme.peringatanDiPanel(skema) : null,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Jarak suhu dari set point, misalnya "1,6 °C di atas set point".
+String _teksSelisih(double selisih) {
+  final jarak = formatSuhu(selisih.abs());
+  if (jarak == formatSuhu(0)) return 'tepat di set point';
+  return '$jarak di ${selisih > 0 ? 'atas' : 'bawah'} set point';
 }
 
 class _Angka extends StatelessWidget {
@@ -107,13 +163,14 @@ class _Angka extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final teks = Theme.of(context).textTheme;
     return Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(nilai, style: teks.headlineSmall),
-          Text(label, style: teks.bodySmall),
+          Text(nilai,
+              style:
+                  const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+          Text(label, style: const TextStyle(fontSize: 13)),
         ],
       ),
     );
@@ -149,7 +206,7 @@ class _DaftarRuangan extends StatelessWidget {
     final lokasi = context.watch<PerangkatState>().daftarLokasi;
     if (lokasi.isEmpty) {
       return const Padding(
-        padding: EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(20, 8, 20, 8),
         child: Text('Belum ada perangkat. Tambahkan di tab Perangkat.'),
       );
     }
@@ -176,51 +233,71 @@ class _KartuRuangan extends StatelessWidget {
     final teks = Theme.of(context).textTheme;
     final terlaluPanas =
         suhu != null && aturan != null && suhu > aturan.setPoint;
+    final keterangan = suhu == null
+        ? 'Tidak ada sensor online'
+        : aturan == null
+            ? 'Belum ada set point'
+            : _teksSelisih(suhu - aturan.setPoint);
 
     return Card(
       key: Key('ruangan_$lokasi'),
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(lokasi, style: teks.titleMedium),
-                  const SizedBox(height: 4),
-                  Text(
-                    aturan == null
-                        ? 'Belum ada set point'
-                        : 'Set point ${formatSuhu(aturan.setPoint)}',
-                    style: teks.bodySmall,
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (aturan != null)
-                        _Label(
-                          ikon: aturan.aktif ? Icons.bolt : Icons.bolt_outlined,
-                          teks: aturan.aktif ? 'Otomasi aktif' : 'Manual',
+                      Text(lokasi,
+                          style: teks.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 2),
+                      Text(
+                        keterangan,
+                        style: teks.bodySmall?.copyWith(
+                          color: terlaluPanas
+                              ? skema.error
+                              : skema.onSurfaceVariant,
+                          fontWeight: terlaluPanas ? FontWeight.w600 : null,
                         ),
-                      if (adaPendingin)
-                        _Label(
-                          ikon: Icons.ac_unit,
-                          teks: menyala ? 'AC menyala' : 'AC mati',
-                        ),
+                      ),
                     ],
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 12),
+                TeksSuhu(suhu,
+                    ukuran: 34, warna: terlaluPanas ? skema.error : null),
+              ],
             ),
-            Text(
-              suhu == null ? '-' : formatSuhu(suhu),
-              style: teks.headlineSmall?.copyWith(
-                color: terlaluPanas ? skema.error : skema.primary,
-                fontWeight: FontWeight.bold,
-              ),
+            if (suhu != null && aturan != null) ...[
+              const SizedBox(height: 14),
+              SkalaSuhu(suhu: suhu, setPoint: aturan.setPoint),
+            ],
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 14,
+              runSpacing: 6,
+              children: [
+                if (aturan != null)
+                  _Info(
+                    ikon: Icons.flag_outlined,
+                    teks: 'Set point ${formatSuhu(aturan.setPoint)}',
+                  ),
+                if (adaPendingin)
+                  _Info(
+                    ikon: Icons.ac_unit,
+                    teks: menyala ? 'AC menyala' : 'AC mati',
+                  ),
+                if (aturan != null)
+                  _Info(
+                    ikon: aturan.aktif ? Icons.bolt : Icons.touch_app_outlined,
+                    teks: aturan.aktif ? 'Otomatis' : 'Manual',
+                  ),
+              ],
             ),
           ],
         ),
@@ -229,19 +306,24 @@ class _KartuRuangan extends StatelessWidget {
   }
 }
 
-class _Label extends StatelessWidget {
-  const _Label({required this.ikon, required this.teks});
+/// Keterangan kecil berikon di bagian bawah kartu ruangan.
+class _Info extends StatelessWidget {
+  const _Info({required this.ikon, required this.teks});
 
   final IconData ikon;
   final String teks;
 
   @override
   Widget build(BuildContext context) {
-    return Chip(
-      avatar: Icon(ikon, size: 16),
-      label: Text(teks),
-      visualDensity: VisualDensity.compact,
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    final tema = Theme.of(context);
+    final warna = tema.colorScheme.onSurfaceVariant;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(ikon, size: 16, color: warna),
+        const SizedBox(width: 4),
+        Text(teks, style: tema.textTheme.bodySmall?.copyWith(color: warna)),
+      ],
     );
   }
 }
@@ -258,30 +340,21 @@ class _LogTerbaru extends StatelessWidget {
         final daftar = state.terbaru(3);
         if (daftar.isEmpty) {
           return const Padding(
-            padding: EdgeInsets.all(16),
+            padding: EdgeInsets.fromLTRB(20, 8, 20, 8),
             child: Text('Belum ada kejadian.'),
           );
         }
-        return Column(
-          children: [
-            for (final log in daftar)
-              ListTile(
-                dense: true,
-                leading: Icon(ikonLog(log.jenis)),
-                title: Text(log.pesan),
-                subtitle: Text(formatTanggalJam(log.waktu)),
-              ),
-          ],
+        return Card(
+          child: Column(
+            children: [
+              for (final (i, log) in daftar.indexed) ...[
+                if (i > 0) const Divider(indent: 72),
+                BarisLog(log: log),
+              ],
+            ],
+          ),
         );
       },
     );
   }
 }
-
-/// Ikon untuk setiap jenis log; dipakai juga oleh halaman Log.
-IconData ikonLog(JenisLog jenis) => switch (jenis) {
-      JenisLog.suhuTinggi => Icons.local_fire_department_outlined,
-      JenisLog.suhuNormal => Icons.check_circle_outline,
-      JenisLog.pendinginNyala => Icons.ac_unit,
-      JenisLog.pendinginMati => Icons.power_settings_new,
-    };

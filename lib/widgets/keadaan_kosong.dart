@@ -25,9 +25,16 @@ class KeadaanKosong extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(ikon, size: 64, color: tema.colorScheme.outline),
-            const SizedBox(height: 12),
-            Text(judul, style: tema.textTheme.titleMedium),
+            CircleAvatar(
+              radius: 40,
+              backgroundColor: tema.colorScheme.surfaceContainerLow,
+              child: Icon(ikon, size: 36, color: tema.colorScheme.onSurface),
+            ),
+            const SizedBox(height: 16),
+            Text(judul,
+                textAlign: TextAlign.center,
+                style: tema.textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             Text(
               keterangan,

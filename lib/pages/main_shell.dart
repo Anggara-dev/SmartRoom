@@ -5,6 +5,7 @@ import '../services/sinkron_service.dart';
 import '../state/auth_state.dart';
 import '../state/monitor_state.dart';
 import '../utils/app_info.dart';
+import '../widgets/logo_smartroom.dart';
 import 'aturan_form_page.dart';
 import 'cloud_page.dart';
 import 'dasbor_page.dart';
@@ -124,21 +125,63 @@ class _MainShellState extends State<MainShell> {
         ],
       ),
       floatingActionButton: _tombolTambah(),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _indeks,
-        type: BottomNavigationBarType.fixed,
-        onTap: (i) => setState(() => _indeks = i),
-        items: const [
-          BottomNavigationBarItem(
-              icon: Icon(Icons.dashboard_outlined), label: 'Dasbor'),
-          BottomNavigationBarItem(
-              icon: Icon(Icons.sensors), label: 'Perangkat'),
-          BottomNavigationBarItem(
-              icon: Icon(Icons.tune), label: 'Otomasi'),
-          BottomNavigationBarItem(
-              icon: Icon(Icons.history), label: 'Log'),
-        ],
+      bottomNavigationBar: DecoratedBox(
+        // Garis tipis memisahkan bilah navigasi dari isi halaman.
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant),
+          ),
+        ),
+        child: BottomNavigationBar(
+          currentIndex: _indeks,
+          type: BottomNavigationBarType.fixed,
+          onTap: (i) => setState(() => _indeks = i),
+          items: const [
+            BottomNavigationBarItem(
+                icon: _IkonTab(Icons.dashboard_outlined),
+                activeIcon: _IkonTab(Icons.dashboard, aktif: true),
+                label: 'Dasbor'),
+            BottomNavigationBarItem(
+                icon: _IkonTab(Icons.sensors),
+                activeIcon: _IkonTab(Icons.sensors, aktif: true),
+                label: 'Perangkat'),
+            BottomNavigationBarItem(
+                icon: _IkonTab(Icons.tune),
+                activeIcon: _IkonTab(Icons.tune, aktif: true),
+                label: 'Otomasi'),
+            BottomNavigationBarItem(
+                icon: _IkonTab(Icons.history),
+                activeIcon: _IkonTab(Icons.history, aktif: true),
+                label: 'Log'),
+          ],
+        ),
       ),
+    );
+  }
+}
+
+/// Ikon tab; tab yang sedang dibuka diberi latar berwarna.
+class _IkonTab extends StatelessWidget {
+  const _IkonTab(this.ikon, {this.aktif = false});
+
+  final IconData ikon;
+  final bool aktif;
+
+  @override
+  Widget build(BuildContext context) {
+    final skema = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+      decoration: aktif
+          ? BoxDecoration(
+              color: skema.secondaryContainer,
+              borderRadius: BorderRadius.circular(16),
+            )
+          : null,
+      child: Icon(ikon,
+          color: aktif ? skema.onSecondaryContainer : null),
     );
   }
 }
@@ -153,12 +196,22 @@ class _TombolSimulasi extends StatelessWidget {
     // bukan setiap kali sensor diperbarui.
     return Selector<MonitorState, bool>(
       selector: (_, m) => m.berjalan,
-      builder: (context, berjalan, _) => IconButton(
-        key: const Key('tombol_simulasi'),
-        tooltip: berjalan ? 'Hentikan simulasi' : 'Jalankan simulasi',
-        icon: Icon(berjalan ? Icons.pause_circle : Icons.play_circle),
-        // read: hanya memanggil aksi, tidak perlu mendengarkan perubahan.
-        onPressed: () => context.read<MonitorState>().toggle(),
+      builder: (context, berjalan, _) => Padding(
+        padding: const EdgeInsets.only(right: 12),
+        child: Tooltip(
+          message: berjalan ? 'Hentikan simulasi' : 'Jalankan simulasi',
+          child: FilledButton.tonalIcon(
+            key: const Key('tombol_simulasi'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+            ),
+            icon: Icon(berjalan ? Icons.pause : Icons.play_arrow, size: 18),
+            label: const Text('Simulasi'),
+            // read: hanya memanggil aksi, tidak mendengarkan perubahan.
+            onPressed: () => context.read<MonitorState>().toggle(),
+          ),
+        ),
       ),
     );
   }
@@ -187,22 +240,31 @@ class _MenuDrawer extends StatelessWidget {
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          DrawerHeader(
-            decoration: BoxDecoration(color: skema.primaryContainer),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Icon(Icons.meeting_room,
-                    size: 40, color: skema.onPrimaryContainer),
-                const SizedBox(height: 8),
-                Text('SmartRoom',
-                    style: Theme.of(context).textTheme.titleLarge),
-                Text(auth?.pengguna?.email ?? 'Monitoring dan otomasi ruangan',
-                    key: const Key('email_drawer'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis),
-              ],
+          // Bukan DrawerHeader karena tingginya tetap, sehingga isinya
+          // meluber saat pengguna memperbesar huruf di HP.
+          Container(
+            color: skema.inverseSurface,
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: EdgeInsets.fromLTRB(
+                16, MediaQuery.paddingOf(context).top + 28, 16, 20),
+            child: DefaultTextStyle.merge(
+              style: TextStyle(color: skema.onInverseSurface),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const LogoSmartRoom(ukuran: 52),
+                  const SizedBox(height: 10),
+                  const Text('SmartRoom',
+                      style: TextStyle(
+                          fontSize: 22, fontWeight: FontWeight.w700)),
+                  Text(
+                      auth?.pengguna?.email ??
+                          'Monitoring dan otomasi ruangan',
+                      key: const Key('email_drawer'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis),
+                ],
+              ),
             ),
           ),
           ListTile(

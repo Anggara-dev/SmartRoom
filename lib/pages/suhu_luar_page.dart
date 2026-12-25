@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -5,8 +7,12 @@ import '../models/cuaca_luar.dart';
 import '../services/api_exception.dart';
 import '../services/cuaca_service.dart';
 import '../state/perangkat_state.dart';
+import '../utils/app_theme.dart';
 import '../utils/format.dart';
+import '../widgets/judul_bagian.dart';
 import '../widgets/keadaan_kosong.dart';
+import '../widgets/panel_utama.dart';
+import '../widgets/teks_suhu.dart';
 
 /// Suhu luar ruangan dari Open-Meteo sebagai pembanding suhu ruangan.
 ///
@@ -210,35 +216,24 @@ class _KartuCuaca extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Icon(Icons.wb_sunny_outlined,
-                size: 44, color: tema.colorScheme.primary),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Parepare, luar ruangan',
-                      style: tema.textTheme.titleMedium),
-                  Text(formatSuhu(cuaca.suhu),
-                      key: const Key('suhu_luar'),
-                      style: tema.textTheme.headlineMedium
-                          ?.copyWith(fontWeight: FontWeight.bold)),
-                  Text(
-                    'Kelembapan ${cuaca.kelembapan.round()} % · '
-                    'pukul ${formatJamMenit(cuaca.waktu)}',
-                    style: TextStyle(color: tema.colorScheme.outline),
-                  ),
-                ],
-              ),
+    return PanelUtama(
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Parepare, luar ruangan'),
+                const SizedBox(height: 4),
+                TeksSuhu(cuaca.suhu, key: const Key('suhu_luar'), ukuran: 60),
+                const SizedBox(height: 10),
+                Text('Kelembapan ${cuaca.kelembapan.round()} % · '
+                    'pukul ${formatJamMenit(cuaca.waktu)}'),
+              ],
             ),
-          ],
-        ),
+          ),
+          const Icon(Icons.wb_sunny_outlined, size: 44),
+        ],
       ),
     );
   }
@@ -262,10 +257,10 @@ class _Perbandingan extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _Judul('Dibandingkan dengan ruangan'),
+        const JudulBagian('Dibandingkan dengan ruangan'),
         if (lokasi.isEmpty)
           const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
+            padding: EdgeInsets.symmetric(horizontal: 20),
             child: Text('Belum ada perangkat.'),
           ),
         for (final l in lokasi)
@@ -277,17 +272,17 @@ class _Perbandingan extends StatelessWidget {
                 : selisih <= 0
                     ? '${formatSuhu(-selisih)} lebih dingin dari luar'
                     : '${formatSuhu(selisih)} lebih panas dari luar';
-            return ListTile(
-              key: Key('banding_$l'),
-              leading: const Icon(Icons.meeting_room_outlined),
-              title: Text(l),
-              subtitle: Text(teksSelisih),
-              trailing: Text(
-                suhu == null ? '-' : formatSuhu(suhu),
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: (selisih ?? 0) > 0 ? skema.error : null,
-                ),
+            return Card(
+              child: ListTile(
+                key: Key('banding_$l'),
+                title: Text(l,
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: Text(teksSelisih),
+                trailing: TeksSuhu(suhu,
+                    ukuran: 22,
+                    warna: (selisih ?? 0) > 0
+                        ? skema.error
+                        : skema.onSurface),
               ),
             );
           }),
@@ -296,6 +291,8 @@ class _Perbandingan extends StatelessWidget {
   }
 }
 
+/// Suhu per jam: posisi tinggi setiap angka mengikuti suhunya, sehingga
+/// naik turunnya suhu sepanjang hari langsung terlihat.
 class _PerJam extends StatelessWidget {
   const _PerJam({required this.cuaca});
 
@@ -304,10 +301,11 @@ class _PerJam extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final skema = Theme.of(context).colorScheme;
+    final semuaSuhu = [for (final j in cuaca.perJam) j.suhu];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _Judul('Suhu per jam hari ini'),
+        const JudulBagian('Suhu per jam hari ini'),
         // Kondisi kosong: server tidak mengirim data per jam.
         if (cuaca.perJam.isEmpty)
           const KeadaanKosong(
@@ -317,32 +315,58 @@ class _PerJam extends StatelessWidget {
           )
         else
           SizedBox(
-            height: 80,
-            child: ListView.separated(
+            // Tinggi bertambah bila pengguna memperbesar huruf di HP.
+            height: 100 + MediaQuery.textScalerOf(context).scale(48),
+            child: ListView.builder(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
               itemCount: cuaca.perJam.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (context, i) {
                 final j = cuaca.perJam[i];
                 final jamIni = j.waktu.hour == cuaca.waktu.hour;
+                final terendah = semuaSuhu.reduce(min);
+                final rentang = semuaSuhu.reduce(max) - terendah;
+                // 0 = suhu terendah hari ini, 1 = suhu tertinggi.
+                final tinggi =
+                    rentang == 0 ? 0.5 : (j.suhu - terendah) / rentang;
+                final warna = jamIni ? skema.onPrimary : skema.onSurface;
                 return Container(
                   constraints: const BoxConstraints(minWidth: 64),
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
                   decoration: BoxDecoration(
-                    color: jamIni
-                        ? skema.primaryContainer
-                        : skema.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(12),
+                    color: jamIni ? skema.primary : null,
+                    borderRadius:
+                        BorderRadius.circular(AppTheme.sudutTombol),
                   ),
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(formatJamMenit(j.waktu)),
-                      const SizedBox(height: 4),
-                      Text(formatSuhu(j.suhu),
-                          style: const TextStyle(fontWeight: FontWeight.bold)),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment(0, 1 - 2 * tinggi),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(formatSuhu(j.suhu),
+                                  style: TextStyle(
+                                      fontSize: 13,
+                                      color: warna,
+                                      fontWeight: FontWeight.w600)),
+                              const SizedBox(height: 4),
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                    color: warna, shape: BoxShape.circle),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(formatJamMenit(j.waktu),
+                          style: TextStyle(fontSize: 13, color: warna)),
                     ],
                   ),
                 );
@@ -350,24 +374,6 @@ class _PerJam extends StatelessWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-class _Judul extends StatelessWidget {
-  const _Judul(this.teks);
-
-  final String teks;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      child: Text(teks,
-          style: Theme.of(context)
-              .textTheme
-              .titleMedium
-              ?.copyWith(fontWeight: FontWeight.bold)),
     );
   }
 }
