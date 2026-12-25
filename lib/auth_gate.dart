@@ -69,6 +69,16 @@ class _SesiPenggunaState extends State<SesiPengguna> {
     // read<T?>: null bila layanan tidak dipasang (widget test).
     _sinkron = context.read<SinkronService?>();
     _notifikasi = context.read<NotifikasiService?>();
+    // Dimulai setelah frame pertama selesai: SinkronService langsung
+    // memanggil notifyListeners(), dan Flutter melarang tampilan ditandai
+    // berubah saat halaman masih dibangun (initState).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _mulaiLayanan();
+    });
+  }
+
+  void _mulaiLayanan() {
+    // Sinkron lebih dulu, karena token FCM disimpan ke akun yang aktif.
     _sinkron?.mulai(widget.pengguna);
     _notifikasi?.mulai(
       simpanToken: (token) async => _sinkron?.simpanTokenFcm(token),

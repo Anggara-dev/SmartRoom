@@ -106,7 +106,8 @@ void main() {
     late OtomasiState otomasi;
     late LogState log;
 
-    Future<void> siapkan(WidgetTester tester) async {
+    /// Membuat database, state, dan SinkronService yang belum dimulai.
+    Future<void> siapkanLayanan(WidgetTester tester) async {
       await tester.runAsync(() async {
         pakaiPreferensiUji();
         database = await bukaDatabaseUji(isiContoh: true, jam: () => sekarang);
@@ -124,18 +125,26 @@ void main() {
           interval: null,
           jam: () => sekarang,
         );
-        await sinkron.mulai(AuthServicePalsu.penggunaUntuk(email));
       });
+    }
+
+    Future<void> pasangAplikasi(WidgetTester tester, AuthServicePalsu auth) async {
       await tester.pumpWidget(SmartRoomApp(
         sekarang: sekarang,
         perangkat: perangkat,
         otomasi: otomasi,
         log: log,
-        authService:
-            AuthServicePalsu(masukSebagai: AuthServicePalsu.penggunaUntuk(email)),
+        authService: auth,
         sinkronService: sinkron,
       ));
       await tester.pumpAndSettle();
+    }
+
+    Future<void> siapkan(WidgetTester tester) async {
+      await siapkanLayanan(tester);
+      final pengguna = AuthServicePalsu.penggunaUntuk(email);
+      await tester.runAsync(() => sinkron.mulai(pengguna));
+      await pasangAplikasi(tester, AuthServicePalsu(masukSebagai: pengguna));
       await tester.tap(find.byTooltip('Open navigation menu'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('menu_cloud')));
@@ -147,6 +156,28 @@ void main() {
     tearDown(() async {
       sinkron.berhenti();
       await database.tutup();
+    });
+
+    // SinkronService memanggil notifyListeners() begitu dimulai. Bila
+    // dimulai saat halaman masih dibangun, Flutter melempar "setState() or
+    // markNeedsBuild() called during build" dan test ini gagal.
+    testWidgets('login memulai sinkronisasi tanpa error saat build',
+        (tester) async {
+      await siapkanLayanan(tester);
+      await pasangAplikasi(tester, AuthServicePalsu(akun: {email: sandi}));
+      expect(sinkron.pengguna, isNull);
+
+      await isiLogin(tester, email, sandi);
+      expect(tester.takeException(), isNull);
+      expect(sinkron.pengguna?.email, email);
+
+      // Menunggu SQLite asli selesai supaya sinkron pertama tuntas.
+      for (var i = 0; i < 100 && sinkron.terakhirBerhasil == null; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 5)));
+        await tester.pump();
+      }
+      expect(sinkron.terakhirBerhasil, sekarang);
     });
 
     testWidgets('menampilkan log dari Firestore dan status sinkron',

@@ -11,6 +11,8 @@ Rilis akhir Proyek Akhir Pemrograman Mobile – Soal D SmartRoom.
   `#000000` untuk mode terang dan gelap.
 - Tampilan baru: panel ringkasan di dasbor, skala suhu dengan penanda set point, angka
   suhu besar, dan halaman Login dengan logo aplikasi.
+- Perbaikan: sinkronisasi dimulai setelah halaman pertama tampil, sehingga login tidak
+  lagi memunculkan "setState() or markNeedsBuild() called during build" di mode debug.
 - Signing release dari `android/key.properties`, R8 untuk build release.
 - Panduan rilis dan format temuan DevTools.
 
