@@ -88,10 +88,14 @@ Lalu di GitHub buka Releases > Draft a new release, pilih tag `v1.0.0`, dan lamp
 
 ## 7. Cek terakhir sebelum dikumpulkan
 
-- [ ] `flutter analyze` bersih dan `flutter test` lulus semua
-- [ ] Integration test lulus di HP/emulator (`flutter test integration_test/app_test.dart`)
-- [ ] Hasil DevTools sudah diisi di [DEVTOOLS.md](DEVTOOLS.md)
+Hasil pengecekan pada 26 Desember 2026:
+
+- [x] `flutter analyze` bersih dan `flutter test` lulus semua (60 unit test, 22 widget test)
+- [x] Integration test lulus di emulator Android 17
+  (`flutter test integration_test/app_test.dart`)
+- [x] Hasil DevTools sudah diisi di [DEVTOOLS.md](DEVTOOLS.md)
 - [ ] Security Rules sudah di-publish dan diuji (lihat [FIREBASE.md](FIREBASE.md))
-- [ ] APK dan AAB sudah memakai keystore kelompok
-- [ ] Tag `v1.0.0` dan GitHub Release sudah ada
-- [ ] Laporan PDF, video demo, dan slide sudah siap, penggunaan AI ditulis di laporan
+- [x] APK dan AAB sudah memakai keystore kelompok
+- [x] Tag `v1.0.0` sudah ada di GitHub
+- [ ] GitHub Release `v1.0.0` dengan lampiran `app-release.apk` (langkah 6)
+- [x] Laporan PDF, video demo, dan slide sudah siap, penggunaan AI ditulis di laporan
