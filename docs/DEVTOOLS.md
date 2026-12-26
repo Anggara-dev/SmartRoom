@@ -1,7 +1,8 @@
 # Hasil Pengamatan Flutter DevTools
 
-Tabel hasil di bawah diisi dari pengamatan kami sendiri di HP atau emulator. Kalau ada yang
-belum sempat diukur, tulis saja "belum diukur".
+Hasil di bawah diambil pada 26 Desember 2026 di HP Infinix X6853 (Android 16). Performance,
+Memory, dan Network memakai build profile, sedangkan Inspector memakai build debug.
+Tangkapan layarnya ada di laporan subbab 4.5.
 
 ## Cara membuka
 
@@ -17,19 +18,22 @@ DevTools yang muncul.
 
 | Tab DevTools | Yang dilakukan di aplikasi | Yang dicatat |
 |--------------|---------------------------|--------------|
-| Inspector | buka Dasbor dengan 3 ruangan, lalu tab Perangkat | susunan widget, ada overflow atau tidak, jarak yang aneh |
-| Performance | jalankan simulasi interval 3 detik selama 1 menit sambil scroll Dasbor dan Log | rata-rata waktu build dan raster per frame, frame yang lebih dari 16 ms (jank) |
-| Rebuild stats (Performance) | jalankan simulasi | widget apa saja yang dibangun ulang tiap langkah, apakah `Selector` dan `Consumer` membatasi rebuild |
-| Memory | buka tutup halaman Suhu Luar dan Data Cloud 10 kali | memori naik terus (tanda bocor) atau turun lagi setelah GC |
-| Network | buka Suhu Luar, kirim laporan, tekan Sinkronkan sekarang | lama respons GET Open-Meteo dan POST laporan, jumlah request Firestore |
+| Inspector | buka Dasbor dan pilih panel ringkasan | susunan widget, ukuran, dan jarak |
+| Performance | menggulir Dasbor dan Log, lalu berpindah tab waktu simulasi berjalan | rata-rata FPS, frame yang lebih dari 16,7 ms (jank) |
+| Memory | buka tutup Detail Perangkat 10 kali, lalu garbage collection (GC) | ukuran heap sebelum dan sesudah, jumlah object yang tersisa |
+| Network | buka Suhu Luar dua kali, lalu kirim laporan | kode balasan dan lama respons GET dan POST |
+| Rebuild stats (Performance) | - | belum diukur |
 
 ## Hasil
 
-| No | Tab | Temuan | Bukti (nama screenshot) | Perbaikan | Hasil setelah diperbaiki |
-|----|-----|--------|-------------------------|-----------|--------------------------|
-| 1 |  |  |  |  |  |
-| 2 |  |  |  |  |  |
-| 3 |  |  |  |  |  |
+| No | Tab | Temuan | Bukti | Tindak lanjut |
+|----|-----|--------|-------|---------------|
+| 1 | Inspector | `PanelUtama` punya padding 20 di semua sisi dan `Column` di dalamnya berukuran 288 x 180. Keempat tab ada di satu `IndexedStack`, jadi tetap hidup waktu pindah tab. | Gambar 16 | tidak perlu diperbaiki |
+| 2 | Performance | Rata-rata 60 FPS, tapi ada 5 frame lambat. Contohnya frame 1204 butuh 18,9 ms di sisi UI: build 8,9 ms dan layout 8,5 ms. Raster hanya 3,5 ms. | Gambar 17 | belum diperbaiki, widget penyebabnya perlu dicari dengan Trace Widget Builds |
+| 3 | Memory | Setelah GC, heap Dart 14,85 MB sebelum dan 14,87 MB sesudah. Object `PerangkatDetailPage` kembali jadi 0, jadi tidak ada tanda memori bocor. `LogKejadian` tetap 200. | Gambar 18 | tidak perlu diperbaiki |
+| 4 | Network | GET Open-Meteo pertama sekitar 1 detik, yang kedua 221 ms karena koneksinya sudah terbuka. POST laporan dibalas 201 dalam 738 ms. | Gambar 19 | tidak perlu diperbaiki, masih jauh di bawah batas 10 detik |
+
+Nomor gambar mengikuti laporan proyek.
 
 ## Yang sudah dibuat di kode supaya aplikasi ringan
 

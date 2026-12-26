@@ -10,7 +10,7 @@ penanggung jawabnya dari akun GitHub masing-masing.
 | 2 | Data lokal: SQLite dan CRUD, shared_preferences, data tetap ada setelah aplikasi ditutup | P9 | 1 | selesai |
 | 3 | REST API: GET suhu luar dari Open-Meteo, POST laporan ke JSONPlaceholder, FutureBuilder, cache suhu luar | P8, P9 | 1 | selesai |
 | 4 | Firebase: login, Firestore realtime per pengguna, sinkronisasi, Security Rules, notifikasi FCM | P10 | 2 | selesai |
-| 5 | Rilis: integration test, DevTools, ikon, splash, signing, APK/AAB, README, tag `v1.0.0`, laporan | P11, P12 | 2 | kode selesai, rilis belum |
+| 5 | Rilis: integration test, DevTools, ikon, splash, signing, APK/AAB, README, tag `v1.0.0`, laporan | P11, P12 | 2 | selesai |
 
 Setelah Tahap 4 tidak ada fitur baru lagi. Tahap 5 hanya untuk memperbaiki bug, merapikan
 tampilan, pengujian, dan rilis.
@@ -87,13 +87,14 @@ Yang sudah ada di kode:
 - Test: tambah 3, totalnya 60 unit test dan 22 widget test.
 - Riwayat perubahan ada di [CHANGELOG.md](../CHANGELOG.md).
 
-Yang belum:
+Hasil pengujian dan rilis pada 26 Desember 2026:
 
-- [ ] Jalankan integration test di HP/emulator dan isi hasil pengamatan di
-  [DEVTOOLS.md](DEVTOOLS.md)
-- [ ] Buat keystore, build APK dan AAB release, cek tanda tangannya
-- [ ] Tag `v1.0.0` dan GitHub Release
-- [ ] Laporan PDF (termasuk pernyataan penggunaan AI), video demo, dan slide
+- [x] Integration test lulus di emulator Android 17, dan aplikasinya dicoba di HP Infinix
+  X6853 (Android 16). Hasil DevTools ada di [DEVTOOLS.md](DEVTOOLS.md).
+- [x] APK dan AAB release ditandatangani dengan keystore kelompok, tanda tangannya sudah
+  dicek, dan APK-nya dicoba di HP.
+- [x] Tag `v1.0.0`.
+- [x] Laporan (termasuk pernyataan penggunaan AI), video demo, dan slide.
 
 ## Aturan kerja di Git
 
